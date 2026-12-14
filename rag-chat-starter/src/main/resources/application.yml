@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: rag-chat
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5436}/ragdb
+    username: ${DB_USER:app}
+    password: ${DB_PASSWORD:secret}
+
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+
+  http:
+    clients:
+      connect-timeout: 5s
+      read-timeout: 180s
+
+  ai:
+    model:
+      # Aplikasi tidak memakai decision model; tanpa ini Spring AI 2.1 mencoba
+      # mengunduh d1-omni:600m saat startup dan gagal
+      decision: none
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      init:
+        # Unduh model otomatis saat pertama kali jalan (butuh beberapa menit)
+        pull-model-strategy: when_missing
+      # Spring AI 2.x: properti model sudah "flat" (tanpa segmen .options)
+      chat:
+        model: ${CHAT_MODEL:llama3.2}
+        temperature: 0.2
+        keep-alive: 30m
+      embedding:
+        model: ${EMBEDDING_MODEL:nomic-embed-text}
+
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        # Harus sama dengan dimensi model embedding (nomic-embed-text = 768)
+        dimensions: 768
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+
+app:
+  rag:
+    top-k: 5
+    similarity-threshold: 0.5
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

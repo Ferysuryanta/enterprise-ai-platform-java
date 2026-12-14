@@ -1,0 +1,10 @@
+# Arsip dan dokumen pribadi
+*.zip
+*.pdf
+
+# Build, IDE, secret
+target/
+.idea/
+*.iml
+.env
+*.log
