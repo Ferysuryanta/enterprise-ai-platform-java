@@ -45,7 +45,11 @@ spring:
 
 app:
   rag:
+    # VECTOR | KEYWORD | HYBRID (vektor + full-text PostgreSQL, digabung RRF)
+    retrieval-mode: HYBRID
     top-k: 5
+    # Jumlah kandidat dari tiap metode sebelum digabung
+    candidates: 20
     similarity-threshold: 0.5
 
 management:

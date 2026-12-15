@@ -1,0 +1,12 @@
+# Profil evaluasi: tanpa web server dan tanpa warm-up, langsung menjalankan EvalRunner.
+# Jalankan terhadap database kosong agar dokumen lain tidak ikut memengaruhi peringkat.
+spring:
+  main:
+    web-application-type: none
+
+app:
+  rag:
+    warmup: false
+  eval:
+    dir: eval
+    generate: false

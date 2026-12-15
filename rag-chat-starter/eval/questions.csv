@@ -1,0 +1,33 @@
+# question|expected_source|expected_page|keyword_expected_in_answer
+# Dokumen di eval/docs bersifat fiktif. Pertanyaan sengaja memakai bahasa sehari-hari dan sinonim.
+jatah cuti tahunan berapa hari?|sop-cuti-karyawan.pdf|1|12 hari
+pengajuan cuti paling lambat kapan?|sop-cuti-karyawan.pdf|1|7 hari
+formulir untuk ajukan cuti namanya apa?|sop-cuti-karyawan.pdf|1|FRM-HR-01
+sisa cuti tahun ini bisa dibawa ke tahun depan?|sop-cuti-karyawan.pdf|1|6 hari
+kapan sisa cuti yang dibawa hangus?|sop-cuti-karyawan.pdf|1|30 Juni
+sakit berapa hari harus pakai surat dokter?|sop-cuti-karyawan.pdf|2|2 hari
+cuti melahirkan berapa lama?|sop-cuti-karyawan.pdf|2|3 bulan
+istri saya mau lahiran, saya dapat cuti berapa hari?|sop-cuti-karyawan.pdf|2|5 hari
+cuti nikah dapat berapa hari?|sop-cuti-karyawan.pdf|2|3 hari
+orang tua meninggal, dapat cuti duka?|sop-cuti-karyawan.pdf|2|2 hari
+boleh kerja dari rumah berapa kali seminggu?|sop-cuti-karyawan.pdf|3|2 hari
+jam inti saat WFH jam berapa?|sop-cuti-karyawan.pdf|3|09.00
+upah lembur jam pertama dihitung berapa kali?|sop-cuti-karyawan.pdf|3|1,5
+maksimal lembur sehari berapa jam?|sop-cuti-karyawan.pdf|3|3 jam
+form pengajuan dinas luar kota pakai yang mana?|kebijakan-perjalanan-dinas.pdf|1|FRM-FIN-07
+berapa hari sebelum berangkat dinas harus mengajukan?|kebijakan-perjalanan-dinas.pdf|1|5 hari
+uang muka perjalanan dinas maksimal berapa persen?|kebijakan-perjalanan-dinas.pdf|1|70
+uang saku dinas dalam negeri per hari berapa?|kebijakan-perjalanan-dinas.pdf|2|350.000
+dinas ke Bekasi dapat uang harian tidak?|kebijakan-perjalanan-dinas.pdf|2|Jabodetabek
+uang harian dinas ke luar negeri berapa?|kebijakan-perjalanan-dinas.pdf|2|750.000
+batas harga hotel waktu dinas?|kebijakan-perjalanan-dinas.pdf|2|900.000
+boleh naik kelas bisnis kalau terbang jauh?|kebijakan-perjalanan-dinas.pdf|2|6 jam
+laporan biaya dinas dikumpulkan kapan?|kebijakan-perjalanan-dinas.pdf|3|10 hari
+struk hotel saya hilang, bagaimana?|kebijakan-perjalanan-dinas.pdf|3|surat pernyataan
+reimburse cair berapa lama?|kebijakan-perjalanan-dinas.pdf|3|14 hari
+password minimal berapa karakter?|kebijakan-keamanan-it.pdf|1|12 karakter
+kata sandi harus diganti tiap berapa hari?|kebijakan-keamanan-it.pdf|1|90 hari
+laptop kantor saya hilang, lapor ke siapa?|kebijakan-keamanan-it.pdf|2|1500
+boleh pakai flashdisk di laptop kantor?|kebijakan-keamanan-it.pdf|2|diblokir
+dapat email aneh minta login, harus diapakan?|kebijakan-keamanan-it.pdf|3|security@contoh.co.id
+boleh upload dokumen rahasia ke ChatGPT?|kebijakan-keamanan-it.pdf|3|tidak boleh
