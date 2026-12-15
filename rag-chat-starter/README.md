@@ -58,17 +58,34 @@ src/main/resources/
 
 ## Cara menjalankan
 
-### Pilihan A: semua di Docker (tidak perlu install Java/Maven)
+### Prasyarat
+
+- Docker (untuk PostgreSQL + pgvector)
+- [Ollama](https://ollama.com) terinstal langsung di laptop (lebih cepat daripada di Docker karena bisa memakai GPU)
+- Java 21 dan Maven (hanya untuk Pilihan B)
+
+Unduh model sekali saja:
+
+```bash
+ollama pull nomic-embed-text   # embedding, ~270 MB
+ollama pull llama3.2           # chat, ~2 GB
+```
+
+> **Port database:** container PostgreSQL dipetakan ke port **5436** di laptop, supaya tidak bentrok
+> dengan PostgreSQL lokal di port 5432. Di dalam jaringan Docker, aplikasi tetap mengakses `db:5432`.
+
+### Pilihan A: aplikasi di Docker
 
 ```bash
 docker compose --profile app up --build
 ```
 
-Buka http://localhost:8080. Saat pertama jalan, model `llama3.2` (~2 GB) dan `nomic-embed-text` (~270 MB) diunduh otomatis, jadi tunggu beberapa menit.
+Container aplikasi terhubung ke Ollama di laptop lewat `host.docker.internal:11434`.
+Buka http://localhost:8080.
 
 ### Pilihan B: development di IDE (disarankan untuk belajar)
 
-1. Jalankan database dan Ollama saja:
+1. Jalankan database saja:
    ```bash
    docker compose up -d
    ```
@@ -78,7 +95,8 @@ Buka http://localhost:8080. Saat pertama jalan, model `llama3.2` (~2 GB) dan `no
    ```
 3. Buka http://localhost:8080.
 
-> **Pengguna Mac/Windows:** Ollama di dalam Docker berjalan tanpa GPU dan bisa lambat. Untuk performa lebih baik, install Ollama langsung dari https://ollama.com, hapus service `ollama` dari `docker-compose.yml`, lalu aplikasi akan otomatis terhubung ke `localhost:11434`.
+Saat startup, `ModelWarmup` memanggil model embedding dan chat satu kali, supaya pertanyaan
+pertama tidak lambat. Matikan dengan `app.rag.warmup=false`.
 
 ## Coba lewat API
 
@@ -117,19 +135,26 @@ curl -X DELETE http://localhost:8080/documents/sop-hr.pdf
 
 ## Evaluasi
 
-Folder `eval/` berisi 3 dokumen kebijakan fiktif (cuti, perjalanan dinas, keamanan IT; dibuat
-dengan `eval/make_docs.py`) dan 31 pertanyaan bahasa sehari-hari di `eval/questions.csv`, masing-masing
-dengan file dan halaman yang benar serta kata kunci yang harus muncul di jawaban.
+### Hasil
 
-```bash
-docker compose up -d                       # pakai database kosong agar hasil tidak tercampur
-mvn spring-boot:run -Dspring-boot.run.profiles=eval
-# sekaligus menilai jawaban LLM (lebih lama):
-mvn spring-boot:run -Dspring-boot.run.profiles=eval -Dspring-boot.run.arguments=--app.eval.generate=true
-```
+Diukur pada 31 pertanyaan di `eval/questions.csv`, top-k = 5,
+model embedding `nomic-embed-text`, model chat `llama3.2`.
 
-Hasilnya ditulis ke `eval/results.md`: Hit@1, Hit@5 dan MRR untuk mode VECTOR, KEYWORD dan HYBRID,
-daftar pertanyaan yang meleset, dan (opsional) persentase jawaban yang memuat kata kunci.
+| Mode | Hit@1 | Hit@5 | MRR |
+| --- | --- | --- | --- |
+| VECTOR | 0.00 | 0.00 | 0.00 |
+| KEYWORD | 0.00 | 0.00 | 0.00 |
+| HYBRID | 0.00 | 0.00 | 0.00 |
+
+Akurasi jawaban (kata kunci muncul di jawaban, mode HYBRID): **0%**
+
+**Temuan:**
+
+- (contoh) Vektor unggul untuk pertanyaan bersinonim, misalnya "uang saku dinas" untuk "uang harian".
+- (contoh) Kata kunci unggul untuk kode persis seperti `FRM-HR-01`.
+- (contoh) Hybrid menggabungkan keduanya dan menaikkan Hit@1 dari X ke Y.
+
+Detail per pertanyaan ada di [`eval/results.md`](eval/results.md).
 
 ## Menjalankan test
 
