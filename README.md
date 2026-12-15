@@ -1,18 +1,18 @@
 # Enterprise AI Platform (Java)
 
-Platform AI untuk perusahaan, dibangun sebagai **microservices** dengan Java 21, Spring Boot 4.2, dan Spring AI 2.1:
-tanya jawab dokumen internal (RAG), asisten yang bisa menjalankan aksi (tool calling),
-dan MCP server untuk menghubungkan data perusahaan ke klien AI.
+An enterprise AI platform built as **microservices** with Java 21, Spring Boot 4.2 and Spring AI 2.1:
+question answering over internal documents (RAG), an assistant that can take actions (tool calling),
+and an MCP server that connects company data to AI clients.
 
-Fokusnya bukan sekadar demo chatbot, melainkan kualitas yang **terukur** (evaluasi otomatis),
-**aman** (otorisasi di kode, bukan di prompt), dan **siap produksi** (observability, CI/CD, IaC).
+The focus is not another chatbot demo but quality that is **measured** (automated evaluation),
+**secure** (authorisation enforced in code, not in prompts) and **production-ready** (observability, CI/CD, IaC).
 
-## Arsitektur
+## Architecture
 
 ```mermaid
 flowchart LR
-    web[Aplikasi web] --> gw[api-gateway]
-    mcpc[Klien MCP eksternal] --> gw
+    web[Web app] --> gw[api-gateway]
+    mcpc[External MCP clients] --> gw
     gw -.-> kc[Keycloak]
     gw --> asst[assistant-service]
     gw --> know[knowledge-service]
@@ -25,72 +25,72 @@ flowchart LR
     know -- DocumentUploaded --> kafka[(Kafka)]
     kafka --> ingest[ingest-worker]
     ingest --> aigw
-    aigw --> llm[Model AI: Ollama / cloud]
+    aigw --> llm[AI models: Ollama / cloud]
 ```
 
-- **Sinkron (REST)** untuk jalur tanya jawab; **asinkron (Kafka)** untuk ingest dokumen.
-- **Semua panggilan model AI** lewat `ai-gateway-service`: routing, fallback, cache, kuota, catatan biaya.
-- **Satu database per service**, diakses hanya lewat API atau event.
+- **Synchronous (REST)** for question answering; **asynchronous (Kafka)** for document ingestion.
+- **Every AI model call** goes through `ai-gateway-service`: routing, fallback, caching, quotas, cost tracking.
+- **One database per service**, reached only through APIs or events.
 
-Detail dan alasan setiap keputusan: [`docs/architecture.md`](docs/architecture.md) dan [`docs/adr/`](docs/adr/).
+Details and the reasoning behind each decision: [`docs/architecture.md`](docs/architecture.md) and [`docs/adr/`](docs/adr/).
 
 ## Services
 
-| Service | Tanggung jawab | Status |
+| Service | Responsibility | Status |
 | --- | --- | --- |
-| [`knowledge-service`](services/knowledge-service/) | Hybrid search (pgvector + full-text PostgreSQL, RRF), sitasi file dan halaman, evaluasi Hit@k/MRR | Aktif |
-| `ai-gateway-service` | Semua panggilan LLM: routing model, fallback, cache, kuota | Berikutnya |
-| `ingest-worker` | Ekstrak PDF, chunking, embedding secara asinkron (Kafka) | Direncanakan |
-| `api-gateway` | Pintu masuk tunggal: autentikasi token (Keycloak), rate limit | Direncanakan |
-| `assistant-service` | Percakapan, tool calling dengan konfirmasi, session | Direncanakan |
-| `order-service` | Sistem bisnis contoh (pesanan, produk, tiket) untuk tool calling | Direncanakan |
-| `mcp-server` | MCP server stateless untuk klien AI eksternal | Direncanakan |
+| [`knowledge-service`](services/knowledge-service/) | Hybrid search (pgvector + PostgreSQL full-text, RRF), file and page citations, Hit@k/MRR evaluation | Active |
+| `ai-gateway-service` | Every LLM call: model routing, fallback, caching, quotas | Next |
+| `ingest-worker` | PDF extraction, chunking and embedding, asynchronously (Kafka) | Planned |
+| `api-gateway` | Single entry point: token validation (Keycloak), rate limiting | Planned |
+| `assistant-service` | Conversations, tool calling with confirmation, sessions | Planned |
+| `order-service` | Sample business system (orders, products, tickets) for tool calling | Planned |
+| `mcp-server` | Stateless MCP server for external AI clients | Planned |
 
-## Struktur repo
+## Repository layout
 
 ```
 enterprise-ai-platform-java/
-├── pom.xml                  parent Maven: versi Spring Boot / Spring AI untuk semua service
-├── services/                satu folder per service (Spring Boot)
+├── pom.xml                  Maven parent: Spring Boot / Spring AI versions for every service
+├── services/                one folder per service (Spring Boot)
 │   └── knowledge-service/
-├── libs/                    library teknis bersama (bukan entity/DTO bersama)
+├── libs/                    shared technical libraries (no shared entities or DTOs)
 ├── infra/
-│   ├── docker-compose/      lingkungan development lokal
-│   ├── k8s/                 manifest Kubernetes / Helm (fase berikutnya)
-│   └── terraform/           infrastruktur cloud (fase berikutnya)
+│   ├── docker-compose/      local development environment
+│   ├── k8s/                 Kubernetes manifests / Helm (later phase)
+│   └── terraform/           cloud infrastructure (later phase)
 └── docs/
     ├── architecture.md
     └── adr/                 Architecture Decision Records
 ```
 
-## Mulai cepat
+## Quick start
 
-Prasyarat: Docker, Java 21, Maven, dan [Ollama](https://ollama.com) di laptop.
+Prerequisites: Docker, Java 21, Maven and [Ollama](https://ollama.com) on your machine.
 
 ```bash
 ollama pull nomic-embed-text
 ollama pull llama3.2
 
-# database knowledge-service
+# knowledge-service database
 docker compose -f infra/docker-compose/docker-compose.yml up -d
 
-# build dan test semua service
+# build and test every service
 mvn verify
 
-# jalankan knowledge-service
+# run knowledge-service
 cd services/knowledge-service
 mvn spring-boot:run
 ```
 
-Buka http://localhost:8080. Panduan lengkap ada di [`services/knowledge-service/README.md`](services/knowledge-service/README.md).
+Open http://localhost:8080. The full guide is in [`services/knowledge-service/README.md`](services/knowledge-service/README.md).
 
 ## Roadmap
 
-1. [x] knowledge-service: RAG + hybrid search + evaluasi
-2. [x] Struktur monorepo multi-module untuk microservices
-3. [ ] Pisahkan `ai-gateway-service`
+1. [x] knowledge-service: RAG + hybrid search + evaluation
+2. [x] Multi-module monorepo layout for microservices
+3. [ ] Extract `ai-gateway-service`
 4. [ ] `ingest-worker` + Kafka
-5. [ ] `api-gateway` + Keycloak, lalu `assistant-service` + `order-service`
+5. [ ] `api-gateway` + Keycloak, then `assistant-service` + `order-service`
 6. [ ] `mcp-server`
 7. [ ] Kubernetes (Helm), OpenTelemetry, Grafana, Terraform
 

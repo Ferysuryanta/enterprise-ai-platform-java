@@ -12,12 +12,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
- * Retrieval gabungan: pencarian vektor (makna) + full-text PostgreSQL (kata persis, mis. kode,
- * angka, nama formulir), lalu digabung dengan Reciprocal Rank Fusion.
+ * Hybrid retrieval: vector search (meaning) + PostgreSQL full-text search (exact terms such as
+ * codes, numbers and form names), fused with Reciprocal Rank Fusion.
  *
- * <p>Pencarian vektor saja sering melewatkan istilah persis seperti "FRM-07" atau "Rp750.000";
- * full-text saja gagal saat pengguna memakai kata lain. Gabungan keduanya menutupi kelemahan
- * masing-masing.
+ * <p>Vector search alone often misses exact terms such as "FRM-07" or "Rp750.000";
+ * full-text alone fails when users phrase things differently. Combining both covers
+ * each one's weakness.
  */
 @Slf4j
 @Service
@@ -70,7 +70,7 @@ public class HybridRetriever {
 
         Map<String, Document> byId = new HashMap<>();
         byKeyword.forEach(d -> byId.put(d.getId(), d));
-        byVector.forEach(d -> byId.put(d.getId(), d)); // versi vektor membawa metadata lengkap
+        byVector.forEach(d -> byId.put(d.getId(), d)); // the vector result carries the full metadata
 
         List<Document> fused = RankFusion.fuse(RankFusion.DEFAULT_K,
                         byVector.stream().map(Document::getId).toList(),

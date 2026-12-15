@@ -30,7 +30,7 @@ public class DocumentController {
     public ResponseEntity<IngestResult> upload(@RequestParam("file") MultipartFile file) throws IOException {
         String name = file.getOriginalFilename();
         if (file.isEmpty() || name == null || !name.toLowerCase().endsWith(".pdf")) {
-            throw new IllegalArgumentException("Kirim satu file PDF yang tidak kosong.");
+            throw new IllegalArgumentException("Send one non-empty PDF file.");
         }
         int chunks = ingestService.ingest(name, file.getBytes());
         return ResponseEntity.status(HttpStatus.CREATED).body(new IngestResult(name, chunks));

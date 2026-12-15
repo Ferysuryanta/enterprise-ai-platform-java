@@ -1,13 +1,13 @@
-# Build context = root repo (lihat infra/docker-compose/docker-compose.yml),
-# karena service ini mewarisi parent POM di root.
+# Build context = repo root (see infra/docker-compose/docker-compose.yml),
+# because this service inherits the parent POM at the root.
 
-# Tahap 1: build dengan Maven (tidak perlu install Maven di laptop)
+# Stage 1: build with Maven (no local Maven install needed)
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /workspace
 
-# Salin semua POM dulu agar layer dependency bisa di-cache.
-# Setiap service baru yang ditambahkan ke <modules> di root pom.xml
-# juga harus disalin POM-nya di sini, karena Maven membaca seluruh daftar modul.
+# Copy the POMs first so the dependency layer can be cached.
+# Every service added to <modules> in the root pom.xml must have its POM
+# copied here too, because Maven reads the whole module list.
 COPY pom.xml .
 COPY services/knowledge-service/pom.xml services/knowledge-service/
 RUN mvn -q -pl services/knowledge-service -am dependency:go-offline
@@ -15,7 +15,7 @@ RUN mvn -q -pl services/knowledge-service -am dependency:go-offline
 COPY services/knowledge-service/src services/knowledge-service/src
 RUN mvn -q -pl services/knowledge-service -am package -DskipTests
 
-# Tahap 2: image runtime yang ringan
+# Stage 2: slim runtime image
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 RUN useradd --system appuser

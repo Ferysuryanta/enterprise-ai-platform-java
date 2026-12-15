@@ -1,148 +1,167 @@
-# knowledge-service: Chatbot Dokumen Internal (RAG)
+# knowledge-service: Internal Document Chatbot (RAG)
 
-Bagian dari [Enterprise AI Platform](../../README.md). Service ini memiliki database PostgreSQL + pgvector sendiri.
+Part of the [Enterprise AI Platform](../../README.md). This service owns its own PostgreSQL + pgvector database.
 
-Unggah PDF (SOP, kebijakan HR, manual), lalu tanya dalam bahasa sehari-hari. Jawaban disusun hanya dari isi dokumen dan menyebutkan file serta halaman sumbernya.
+Upload PDFs (SOPs, HR policies, manuals), then ask questions in everyday language. Answers are built only from the documents and cite the source file and page.
 
-**Stack:** Java 21, Spring Boot 4.2, Spring AI 2.1, PostgreSQL + pgvector, Ollama (model lokal gratis), Maven, Docker Compose.
+**Stack:** Java 21, Spring Boot 4.2, Spring AI 2.1, PostgreSQL + pgvector, Ollama (free local models), Maven, Docker Compose.
 
-## Alur RAG
+## RAG flow
 
 ```
-INGEST   : PDF -> baca per halaman -> pecah jadi chunk -> embedding -> simpan di pgvector
-TANYA    : pertanyaan -> [vektor (pgvector) + full-text (PostgreSQL)] -> gabung RRF -> 5 chunk
-           -> LLM + konteks -> jawaban + sumber
+INGEST : PDF -> read page by page -> split into chunks -> embeddings -> store in pgvector
+ASK    : question -> [vector (pgvector) + full-text (PostgreSQL)] -> fuse with RRF -> 5 chunks
+         -> LLM + context -> answer + sources
 ```
 
 ## Hybrid search
 
-Pencarian vektor menangkap makna ("uang saku dinas" ≈ "uang harian"), tetapi sering melewatkan
-kata persis seperti kode formulir `FRM-FIN-07` atau angka. Full-text PostgreSQL kebalikannya.
-`HybridRetriever` menjalankan keduanya lalu menggabungkan peringkatnya dengan
-**Reciprocal Rank Fusion** (skor = Σ 1/(60 + peringkat)), sehingga skor cosine dan `ts_rank`
-tidak perlu dinormalisasi.
+Vector search captures meaning ("uang saku dinas" ≈ "uang harian", two Indonesian phrasings of a travel allowance),
+but often misses exact terms such as the form code `FRM-FIN-07` or numbers. PostgreSQL full-text search is the opposite.
+`HybridRetriever` runs both and fuses their rankings with
+**Reciprocal Rank Fusion** (score = Σ 1/(60 + rank)), so cosine scores and `ts_rank`
+never need to be normalised.
 
-- Full-text memakai konfigurasi `'simple'` (PostgreSQL tidak punya kamus bahasa Indonesia) dengan
-  indeks GIN yang dibuat otomatis saat startup (`FullTextIndexInitializer`).
-- Pertanyaan diubah jadi query OR setelah stopword bahasa Indonesia dibuang (`KeywordQuery`);
-  hanya huruf dan angka yang lolos, jadi sintaks tsquery tidak bisa disuntikkan.
-- Mode diatur lewat `app.rag.retrieval-mode`: `VECTOR`, `KEYWORD`, atau `HYBRID` (default).
+- Full-text uses the `'simple'` configuration (PostgreSQL ships no Indonesian dictionary), with a
+  GIN index created automatically at startup (`FullTextIndexInitializer`).
+- Questions become an OR query after Indonesian stopwords are removed (`KeywordQuery`);
+  only letters and digits pass through, so tsquery syntax cannot be injected.
+- The mode is set with `app.rag.retrieval-mode`: `VECTOR`, `KEYWORD`, or `HYBRID` (default).
 
-## Struktur proyek
+## Project structure
 
 ```
 src/main/java/com/example/ragchat/
 ├── RagChatApplication.java
 ├── chat/
 │   ├── ChatController.java      POST /chat
-│   ├── ChatService.java         inti RAG: retrieve -> augment -> generate
-│   └── ContextBuilder.java      menyusun konteks + daftar sumber
+│   ├── ChatService.java         RAG core: retrieve -> augment -> generate
+│   └── ContextBuilder.java      builds the context and the list of sources
 ├── retrieval/
-│   ├── HybridRetriever.java     vektor + full-text, digabung RRF
-│   ├── KeywordSearch.java       full-text PostgreSQL di tabel vector_store
-│   ├── KeywordQuery.java        pertanyaan -> tsquery aman
+│   ├── HybridRetriever.java     vector + full-text, fused with RRF
+│   ├── KeywordSearch.java       PostgreSQL full-text over the vector_store table
+│   ├── KeywordQuery.java        question -> safe tsquery
 │   ├── RankFusion.java          Reciprocal Rank Fusion
 │   └── FullTextIndexInitializer.java
 ├── eval/
-│   ├── EvalRunner.java          profil "eval": hitung Hit@1, Hit@k, MRR, akurasi jawaban
+│   ├── EvalRunner.java          "eval" profile: computes Hit@1, Hit@k, MRR, answer accuracy
 │   ├── EvalCase.java
 │   └── RetrievalMetrics.java
 ├── document/
 │   ├── DocumentController.java  POST/GET/DELETE /documents
-│   ├── IngestService.java       pipeline PDF -> chunk -> pgvector
-│   └── DocumentRepository.java  query tabel vector_store
+│   ├── IngestService.java       PDF -> chunks -> pgvector pipeline
+│   └── DocumentRepository.java  queries the vector_store table
+├── config/
+│   └── ModelWarmup.java         calls both models once at startup
 └── common/
     └── GlobalExceptionHandler.java
 src/main/resources/
 ├── application.yml
-└── static/index.html            UI sederhana untuk demo
+└── static/index.html            simple demo UI
 ```
 
-## Cara menjalankan
+## Running
 
-### Prasyarat
+### Prerequisites
 
-- Docker (untuk PostgreSQL + pgvector)
-- [Ollama](https://ollama.com) terinstal langsung di laptop (lebih cepat daripada di Docker karena bisa memakai GPU)
-- Java 21 dan Maven (hanya untuk Pilihan B)
+- Docker (for PostgreSQL + pgvector)
+- [Ollama](https://ollama.com) installed directly on your machine (faster than in Docker because it can use the GPU)
+- Java 21 and Maven (Option B only)
 
-Unduh model sekali saja:
+Pull the models once:
 
 ```bash
-ollama pull nomic-embed-text   # embedding, ~270 MB
+ollama pull nomic-embed-text   # embeddings, ~270 MB
 ollama pull llama3.2           # chat, ~2 GB
 ```
 
-> **Port database:** container PostgreSQL dipetakan ke port **5436** di laptop, supaya tidak bentrok
-> dengan PostgreSQL lokal di port 5432. Di dalam jaringan Docker, aplikasi tetap mengakses `db:5432`.
+> **Database port:** the PostgreSQL container is mapped to port **5436** on the host so it does not clash
+> with a local PostgreSQL on 5432. Inside the Docker network the service still connects to port 5432.
 
-### Pilihan A: aplikasi di Docker
+### Option A: run the service in Docker
 
-Dari **root repo**:
+From the **repo root**:
 
 ```bash
 docker compose -f infra/docker-compose/docker-compose.yml --profile app up --build
 ```
 
-Container aplikasi terhubung ke Ollama di laptop lewat `host.docker.internal:11434`.
-Buka http://localhost:8080.
+The container reaches Ollama on the host through `host.docker.internal:11434`.
+Open http://localhost:8080.
 
-### Pilihan B: development di IDE (disarankan untuk belajar)
+### Option B: develop in the IDE (recommended while learning)
 
-1. Jalankan database saja, dari **root repo**:
+1. Start only the database, from the **repo root**:
    ```bash
    docker compose -f infra/docker-compose/docker-compose.yml up -d
    ```
-2. Jalankan aplikasi dari IntelliJ (class `RagChatApplication`), atau dari folder `services/knowledge-service`:
+2. Run the app from IntelliJ (`RagChatApplication`), or from the `services/knowledge-service` folder:
    ```bash
    mvn spring-boot:run
    ```
-3. Buka http://localhost:8080.
+3. Open http://localhost:8080.
 
-Saat startup, `ModelWarmup` memanggil model embedding dan chat satu kali, supaya pertanyaan
-pertama tidak lambat. Matikan dengan `app.rag.warmup=false`.
+At startup, `ModelWarmup` calls the embedding and chat models once so the first question
+is not slow. Turn it off with `app.rag.warmup=false`.
 
-## Coba lewat API
+## Try the API
 
 ```bash
-# Unggah dokumen
+# Upload a document
 curl -F "file=@sop-hr.pdf" http://localhost:8080/documents
 
-# Daftar dokumen
+# List documents
 curl http://localhost:8080/documents
 
-# Bertanya
+# Ask a question (the sample documents are in Indonesian; answers follow the question's language)
 curl -X POST http://localhost:8080/chat \
   -H "Content-Type: application/json" \
   -d '{"question": "Berapa hari jatah cuti tahunan?"}'
 
-# Hapus dokumen
+# Delete a document
 curl -X DELETE http://localhost:8080/documents/sop-hr.pdf
 ```
 
-## Konfigurasi penting (`application.yml`)
+## Key configuration (`application.yml`)
 
-| Properti | Default | Keterangan |
+| Property | Default | Notes |
 | --- | --- | --- |
-| `CHAT_MODEL` (env) | `llama3.2` | Model chat Ollama. Coba `qwen2.5` untuk bahasa Indonesia yang lebih baik. |
-| `EMBEDDING_MODEL` (env) | `nomic-embed-text` | Jika diganti, sesuaikan `dimensions`. |
-| `spring.ai.vectorstore.pgvector.dimensions` | `768` | Harus sama dengan dimensi model embedding. |
-| `app.rag.top-k` | `5` | Jumlah chunk yang diambil per pertanyaan. |
-| `app.rag.similarity-threshold` | `0.5` | Naikkan agar lebih ketat, turunkan jika sering "tidak ditemukan". |
+| `CHAT_MODEL` (env) | `llama3.2` | Ollama chat model. Try `qwen2.5` for better Indonesian. |
+| `EMBEDDING_MODEL` (env) | `nomic-embed-text` | If you change it, update `dimensions`. |
+| `spring.ai.vectorstore.pgvector.dimensions` | `768` | Must match the embedding model's dimensions. |
+| `app.rag.retrieval-mode` | `HYBRID` | `VECTOR`, `KEYWORD` or `HYBRID`. |
+| `app.rag.top-k` | `5` | Chunks retrieved per question. |
+| `app.rag.candidates` | `20` | Candidates from each method before fusion. |
+| `app.rag.similarity-threshold` | `0.5` | Raise it to be stricter; lower it if answers are often "not found". |
 
-## Ganti ke provider berbayar (Claude/OpenAI/Gemini)
+## Switching to a paid provider (Claude/OpenAI/Gemini)
 
-1. Di `pom.xml`, ganti `spring-ai-starter-model-ollama` dengan starter provider yang dipilih (lihat daftar di dokumentasi Spring AI).
-2. Ganti blok `spring.ai.ollama` di `application.yml` dengan konfigurasi provider tersebut, dan isi API key lewat environment variable, **jangan di-commit**.
-3. Catatan: beberapa provider chat tidak menyediakan model embedding. Kamu bisa tetap memakai Ollama untuk embedding, lalu memilih model chat lewat properti `spring.ai.model.chat` dan `spring.ai.model.embedding`.
-4. Jika model embedding berganti, hapus volume database (`docker compose -f infra/docker-compose/docker-compose.yml down -v` dari root repo) karena dimensi vektornya berbeda.
+1. In `pom.xml`, replace `spring-ai-starter-model-ollama` with the chosen provider's starter (see the Spring AI documentation).
+2. Replace the `spring.ai.ollama` block in `application.yml` with that provider's configuration, and pass the API key through an environment variable. **Never commit it.**
+3. Some chat providers offer no embedding model. You can keep Ollama for embeddings and choose the chat model with the `spring.ai.model.chat` and `spring.ai.model.embedding` properties.
+4. If the embedding model changes, delete the database volume (`docker compose -f infra/docker-compose/docker-compose.yml down -v` from the repo root), because the vector dimensions differ.
 
-## Evaluasi
+## Evaluation
 
-### Hasil
+The `eval/` folder holds 3 fictional policy documents in Indonesian (leave, business travel, IT security; generated by
+`eval/make_docs.py`) and 31 everyday-language questions in `eval/questions.csv`, each with the correct file and page
+and a keyword that must appear in the answer.
 
-Diukur pada 31 pertanyaan di `eval/questions.csv`, top-k = 5,
-model embedding `nomic-embed-text`, model chat `llama3.2`.
+From `services/knowledge-service`, against an empty database:
+
+```bash
+mvn spring-boot:run -Dspring-boot.run.profiles=eval
+# also score the LLM's answers (slower):
+mvn spring-boot:run -Dspring-boot.run.profiles=eval -Dspring-boot.run.arguments=--app.eval.generate=true
+```
+
+Results are written to `eval/results.md`: Hit@1, Hit@5 and MRR for VECTOR, KEYWORD and HYBRID,
+the questions that missed, and (optionally) the share of answers containing the keyword.
+
+### Results
+
+Measured on the 31 questions in `eval/questions.csv`, top-k = 5,
+embedding model `nomic-embed-text`, chat model `llama3.2`.
 
 | Mode | Hit@1 | Hit@5 | MRR |
 | --- | --- | --- | --- |
@@ -150,39 +169,39 @@ model embedding `nomic-embed-text`, model chat `llama3.2`.
 | KEYWORD | 0.00 | 0.00 | 0.00 |
 | HYBRID | 0.00 | 0.00 | 0.00 |
 
-Akurasi jawaban (kata kunci muncul di jawaban, mode HYBRID): **0%**
+Answer accuracy (keyword present in the answer, HYBRID mode): **0%**
 
-**Temuan:**
+**Findings:**
 
-- (contoh) Vektor unggul untuk pertanyaan bersinonim, misalnya "uang saku dinas" untuk "uang harian".
-- (contoh) Kata kunci unggul untuk kode persis seperti `FRM-HR-01`.
-- (contoh) Hybrid menggabungkan keduanya dan menaikkan Hit@1 dari X ke Y.
+- (example) Vector search wins on paraphrased questions, e.g. "uang saku dinas" for "uang harian".
+- (example) Keyword search wins on exact codes such as `FRM-HR-01`.
+- (example) Hybrid combines both and raises Hit@1 from X to Y.
 
-Detail per pertanyaan ada di [`eval/results.md`](eval/results.md).
+Per-question details are in [`eval/results.md`](eval/results.md).
 
-## Menjalankan test
+## Running the tests
 
 ```bash
 mvn test
 ```
 
-## Ide pengembangan berikutnya
+## Next steps
 
-- [x] Dataset evaluasi 31 pertanyaan + runner untuk menghitung Hit@k, MRR dan akurasi jawaban
-- [ ] Bandingkan ukuran chunk (mis. 300 vs 800 token) dan catat hasilnya di README
-- [x] Hybrid search (full-text PostgreSQL + vektor, RRF)
-- [ ] Reranking (cross-encoder) di atas hasil hybrid
-- [ ] Streaming jawaban (Server-Sent Events)
-- [ ] Integration test dengan Testcontainers
-- [ ] Deploy ke Cloud Run / ECS dengan Terraform + GitHub Actions
+- [x] Evaluation dataset of 31 questions + runner for Hit@k, MRR and answer accuracy
+- [ ] Compare chunk sizes (e.g. 300 vs 800 tokens) and record the results here
+- [x] Hybrid search (PostgreSQL full-text + vectors, RRF)
+- [ ] Reranking (cross-encoder) on top of the hybrid results
+- [ ] Streaming answers (Server-Sent Events)
+- [ ] Integration tests with Testcontainers
+- [ ] Deploy to Cloud Run / ECS with Terraform + GitHub Actions
 
-## Catatan versi
+## Version notes
 
-Proyek ini memakai **Spring Boot 4.2.0** dan **Spring AI 2.1.0** (rilis November 2026), dengan Java 21.
+This service uses **Spring Boot 4.2.0** and **Spring AI 2.1.0** (released November 2026) with Java 21.
 
-- Spring AI 2.1 dibangun di atas Spring Boot 4.2, jadi keduanya harus dinaikkan bersamaan.
-- Jika perlu tetap di Spring Boot 4.1, pakai Spring AI 2.0.x (2.0.3 berisi perbaikan keamanan yang sama).
-- Di Spring AI 2.x, properti model ditulis tanpa segmen `.options` (mis. `spring.ai.ollama.chat.model`).
-- Di Spring Boot 4, starter Spring MVC bernama `spring-boot-starter-webmvc`.
+- Spring AI 2.1 is built on Spring Boot 4.2, so upgrade both together.
+- To stay on Spring Boot 4.1, use Spring AI 2.0.x (2.0.3 carries the same security fixes).
+- In Spring AI 2.x, model properties have no `.options` segment (e.g. `spring.ai.ollama.chat.model`).
+- In Spring Boot 4, the Spring MVC starter is named `spring-boot-starter-webmvc`.
 
-Jika ada error kompilasi setelah menaikkan versi, cek [catatan upgrade Spring AI](https://docs.spring.io/spring-ai/reference/upgrade-notes.html).
+If compilation fails after an upgrade, check the [Spring AI upgrade notes](https://docs.spring.io/spring-ai/reference/upgrade-notes.html).

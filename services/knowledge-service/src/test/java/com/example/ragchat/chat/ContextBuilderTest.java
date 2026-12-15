@@ -16,17 +16,17 @@ class ContextBuilderTest {
             new Document("Lembur dibayar 1,5x.", Map.of("source", "kebijakan-gaji.pdf", "page_number", 7)));
 
     @Test
-    void buildMenyertakanSumberDanIsi() {
+    void buildIncludesSourceAndText() {
         String context = ContextBuilder.build(docs);
 
         assertThat(context)
-                .contains("[Sumber: sop-hr.pdf, halaman 3]")
+                .contains("[Source: sop-hr.pdf, page 3]")
                 .contains("Cuti tahunan 12 hari.")
-                .contains("[Sumber: kebijakan-gaji.pdf, halaman 7]");
+                .contains("[Source: kebijakan-gaji.pdf, page 7]");
     }
 
     @Test
-    void sourcesTidakDuplikat() {
+    void sourcesAreDistinct() {
         List<ContextBuilder.Source> sources = ContextBuilder.sources(docs);
 
         assertThat(sources).containsExactly(

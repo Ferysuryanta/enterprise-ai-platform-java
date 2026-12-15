@@ -4,12 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Satu pertanyaan uji: jawaban yang benar ada di file dan halaman tertentu, dan jawaban
- * model diharapkan memuat kata kunci tertentu.
+ * One test question: the correct answer is on a given file and page, and the model's
+ * answer is expected to contain a given keyword.
  */
 public record EvalCase(String question, String source, String page, String keyword) {
 
-    /** Format baris: {@code pertanyaan|file|halaman|kata_kunci}. Baris kosong dan {@code #} diabaikan. */
+    /** Line format: {@code question|file|page|keyword}. Empty lines and lines starting with {@code #} are ignored. */
     public static List<EvalCase> parse(List<String> lines) {
         List<EvalCase> cases = new ArrayList<>();
         for (int n = 0; n < lines.size(); n++) {
@@ -19,7 +19,7 @@ public record EvalCase(String question, String source, String page, String keywo
             }
             String[] f = line.split("\\|", -1);
             if (f.length != 4 || f[0].isBlank() || f[1].isBlank() || f[2].isBlank()) {
-                throw new IllegalArgumentException("Baris " + (n + 1) + " tidak valid: " + line);
+                throw new IllegalArgumentException("Invalid line " + (n + 1) + ": " + line);
             }
             cases.add(new EvalCase(f[0].strip(), f[1].strip(), f[2].strip(), f[3].strip()));
         }

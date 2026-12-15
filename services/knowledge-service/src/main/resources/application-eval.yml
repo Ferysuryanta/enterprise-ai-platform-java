@@ -1,5 +1,5 @@
-# Profil evaluasi: tanpa web server dan tanpa warm-up, langsung menjalankan EvalRunner.
-# Jalankan terhadap database kosong agar dokumen lain tidak ikut memengaruhi peringkat.
+# Evaluation profile: no web server and no warm-up; runs EvalRunner directly.
+# Run it against an empty database so that other documents do not affect the ranking.
 spring:
   main:
     web-application-type: none

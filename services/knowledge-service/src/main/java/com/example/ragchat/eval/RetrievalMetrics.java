@@ -1,8 +1,8 @@
 package com.example.ragchat.eval;
 
 /**
- * Akumulator metrik retrieval: hit@1, hit@k (jawaban benar ada di k chunk teratas) dan
- * MRR (rata-rata 1/peringkat chunk benar pertama; 0 jika tidak ditemukan).
+ * Accumulates retrieval metrics: hit@1, hit@k (the correct chunk is in the top k) and
+ * MRR (mean of 1/rank of the first correct chunk; 0 when it is not found).
  */
 public final class RetrievalMetrics {
 
@@ -11,7 +11,7 @@ public final class RetrievalMetrics {
     private int hitAtK;
     private double reciprocalRankSum;
 
-    /** @param rank peringkat (mulai 1) chunk benar pertama, atau 0 jika tidak ada di hasil */
+    /** @param rank 1-based rank of the first correct chunk, or 0 when it is not in the results */
     public void add(int rank) {
         total++;
         if (rank == 1) {

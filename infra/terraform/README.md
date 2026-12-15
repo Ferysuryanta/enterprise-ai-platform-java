@@ -1,4 +1,4 @@
 # Terraform
 
-Disiapkan untuk infrastruktur cloud: database managed (PostgreSQL dengan pgvector), container registry,
-dan cluster Kubernetes atau layanan container. Belum ada konfigurasi.
+Reserved for cloud infrastructure: a managed database (PostgreSQL with pgvector), a container registry,
+and a Kubernetes cluster or container service. No configuration yet.

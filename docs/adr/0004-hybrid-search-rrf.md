@@ -1,24 +1,24 @@
-# ADR-0004: Hybrid search dengan Reciprocal Rank Fusion
+# ADR-0004: Hybrid search with Reciprocal Rank Fusion
 
-**Status:** Diterima
+**Status:** Accepted
 
-## Konteks
+## Context
 
-Pencarian vektor menangkap makna dan sinonim, tetapi sering melewatkan istilah persis seperti kode formulir
-dan angka. Full-text PostgreSQL kebalikannya.
+Vector search captures meaning and synonyms but often misses exact terms such as form codes and numbers.
+PostgreSQL full-text search is the opposite.
 
-## Keputusan
+## Decision
 
-knowledge-service menjalankan pencarian vektor (pgvector) dan full-text (PostgreSQL, konfigurasi `simple`)
-lalu menggabungkan peringkatnya dengan Reciprocal Rank Fusion: skor = Σ 1 / (60 + peringkat).
+knowledge-service runs vector search (pgvector) and full-text search (PostgreSQL, `simple` configuration),
+then fuses the rankings with Reciprocal Rank Fusion: score = Σ 1 / (60 + rank).
 
-## Alternatif
+## Alternatives
 
-- **Vektor saja:** lemah untuk istilah persis.
-- **Menjumlahkan skor ternormalisasi:** skor cosine dan `ts_rank` punya skala berbeda sehingga butuh penyetelan bobot.
-- **Vector database terpisah:** belum perlu pada skala data saat ini; pgvector menjaga data relasional dan vektor di satu tempat.
+- **Vector only:** weak on exact terms.
+- **Summing normalised scores:** cosine and `ts_rank` scores live on different scales and need weight tuning.
+- **A separate vector database:** not needed at the current data size; pgvector keeps relational data and vectors in one place.
 
-## Konsekuensi
+## Consequences
 
-- Mode pencarian bisa dibandingkan (`VECTOR`, `KEYWORD`, `HYBRID`) dengan dataset evaluasi di `services/knowledge-service/eval`.
-- Reranking (cross-encoder) dapat ditambahkan di atas hasil hybrid.
+- Retrieval modes (`VECTOR`, `KEYWORD`, `HYBRID`) can be compared with the evaluation set in `services/knowledge-service/eval`.
+- A reranker (cross-encoder) can be added on top of the hybrid results.

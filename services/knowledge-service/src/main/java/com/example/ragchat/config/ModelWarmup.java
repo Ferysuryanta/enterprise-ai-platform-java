@@ -26,10 +26,10 @@ public class ModelWarmup implements ApplicationRunner {
         long start = System.nanoTime();
         try {
             embeddingModel.embed("warmup");
-            chatModel.call("Balas satu kata: ok");
-            log.info("Model siap dalam {} ms", (System.nanoTime() - start) / 1_000_000);
+            chatModel.call("Reply with one word: ok");
+            log.info("Models ready in {} ms", (System.nanoTime() - start) / 1_000_000);
         } catch (RuntimeException e) {
-            log.warn("Warmup gagal: {}", e.getMessage());
+            log.warn("Warm-up failed: {}", e.getMessage());
         }
     }
 

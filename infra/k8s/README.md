@@ -1,4 +1,4 @@
 # Kubernetes
 
-Disiapkan untuk fase deploy: Helm chart atau Kustomize per service, ditambah OpenTelemetry Collector
-dan Grafana. Belum ada manifest.
+Reserved for the deployment phase: a Helm chart or Kustomize overlay per service, plus the
+OpenTelemetry Collector and Grafana. No manifests yet.

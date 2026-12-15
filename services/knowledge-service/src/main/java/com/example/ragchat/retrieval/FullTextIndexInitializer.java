@@ -8,8 +8,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Membuat indeks GIN full-text di {@code vector_store.content} saat startup (idempotent).
- * Tabelnya sendiri dibuat oleh Spring AI ({@code initialize-schema: true}) sebelum runner ini jalan.
+ * Creates a full-text GIN index on {@code vector_store.content} at startup (idempotent).
+ * The table itself is created by Spring AI ({@code initialize-schema: true}) before this runner runs.
  */
 @Slf4j
 @Component
@@ -30,7 +30,7 @@ public class FullTextIndexInitializer implements ApplicationRunner {
                     ON vector_store USING GIN (to_tsvector('simple', content))
                     """);
         } catch (RuntimeException e) {
-            log.warn("Indeks full-text tidak dibuat, pencarian keyword tetap jalan tanpa indeks: {}",
+            log.warn("Full-text index not created; keyword search still works without it: {}",
                     e.getMessage());
         }
     }

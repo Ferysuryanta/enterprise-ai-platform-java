@@ -6,7 +6,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * Query langsung ke tabel vector_store bawaan Spring AI untuk mengelola dokumen.
+ * Queries Spring AI's built-in vector_store table directly to manage documents.
  */
 @Repository
 public class DocumentRepository {

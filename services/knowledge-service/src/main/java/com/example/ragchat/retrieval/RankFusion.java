@@ -6,10 +6,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Reciprocal Rank Fusion (Cormack dkk., 2009): skor = jumlah 1 / (k + peringkat) di tiap daftar.
+ * Reciprocal Rank Fusion (Cormack et al., 2009): score = sum of 1 / (k + rank) across the lists.
  *
- * <p>Dipakai karena skor BM25/ts_rank dan skor cosine tidak sebanding; RRF hanya memakai
- * urutan, jadi tidak perlu normalisasi skor.
+ * <p>Used because BM25/ts_rank scores and cosine scores are not comparable; RRF only uses
+ * the order, so no score normalisation is needed.
  */
 public final class RankFusion {
 
@@ -19,8 +19,8 @@ public final class RankFusion {
     }
 
     /**
-     * @param rankings beberapa daftar id, masing-masing sudah urut dari paling relevan
-     * @return id beserta skor RRF, urut menurun; urutan kemunculan pertama memecah skor seri
+     * @param rankings several lists of ids, each already ordered from most relevant
+     * @return ids with their RRF score in descending order; first appearance breaks ties
      */
     @SafeVarargs
     public static List<Scored> fuse(int k, List<String>... rankings) {

@@ -28,15 +28,15 @@ import com.example.ragchat.retrieval.HybridRetriever;
 import com.example.ragchat.retrieval.RetrievalMode;
 
 /**
- * Evaluasi RAG. Jalankan dari folder services/knowledge-service:
+ * RAG evaluation. Run from the services/knowledge-service folder:
  *
  * <pre>
  * mvn spring-boot:run -Dspring-boot.run.profiles=eval
  * mvn spring-boot:run -Dspring-boot.run.profiles=eval -Dspring-boot.run.arguments=--app.eval.generate=true
  * </pre>
  *
- * Mengunggah dokumen di {@code eval/docs}, menjalankan setiap pertanyaan di {@code eval/questions.csv}
- * dengan mode VECTOR, KEYWORD dan HYBRID, lalu menulis hasilnya ke {@code eval/results.md}.
+ * Uploads the documents in {@code eval/docs}, runs every question in {@code eval/questions.csv}
+ * in VECTOR, KEYWORD and HYBRID mode, and writes the results to {@code eval/results.md}.
  */
 @Slf4j
 @Component
@@ -76,7 +76,7 @@ public class EvalRunner implements ApplicationRunner {
     public void run(ApplicationArguments args) throws IOException {
         int chunks = ingestDocs();
         List<EvalCase> cases = EvalCase.parse(Files.readAllLines(dir.resolve("questions.csv")));
-        log.info("Eval: {} pertanyaan, {} chunk", cases.size(), chunks);
+        log.info("Eval: {} questions, {} chunks", cases.size(), chunks);
 
         Map<RetrievalMode, RetrievalMetrics> metrics = new EnumMap<>(RetrievalMode.class);
         List<String> misses = new ArrayList<>();
@@ -86,16 +86,16 @@ public class EvalRunner implements ApplicationRunner {
                 int rank = rankOf(c, retriever.retrieve(c.question(), mode, topK));
                 m.add(rank);
                 if (mode == RetrievalMode.HYBRID && rank != 1) {
-                    misses.add("- `%s` -> peringkat %s (harusnya %s hal. %s)"
-                            .formatted(c.question(), rank == 0 ? "tidak ditemukan" : rank, c.source(), c.page()));
+                    misses.add("- `%s` -> rank %s (expected %s p. %s)"
+                            .formatted(c.question(), rank == 0 ? "not found" : rank, c.source(), c.page()));
                 }
             }
             metrics.put(mode, m);
         }
 
-        String answerSection = generate ? evaluateAnswers(cases) : "Dilewati (jalankan dengan `--app.eval.generate=true`).";
+        String answerSection = generate ? evaluateAnswers(cases) : "Skipped (run with `--app.eval.generate=true`).";
         Files.writeString(dir.resolve("results.md"), report(cases.size(), chunks, metrics, misses, answerSection));
-        log.info("Hasil ditulis ke {}", dir.resolve("results.md").toAbsolutePath());
+        log.info("Results written to {}", dir.resolve("results.md").toAbsolutePath());
         System.exit(SpringApplication.exit(context, () -> 0));
     }
 
@@ -135,25 +135,25 @@ public class EvalRunner implements ApplicationRunner {
             }
         }
         return """
-                Mode: HYBRID. Jawaban dianggap benar jika memuat kata kunci yang diharapkan
-                (pemeriksaan sederhana; cek sampel jawaban secara manual).
+                Mode: HYBRID. An answer counts as correct when it contains the expected keyword
+                (a simple check; review a sample of answers by hand).
 
-                | Metrik | Nilai |
+                | Metric | Value |
                 | --- | --- |
-                | Jawaban memuat kata kunci | %d/%d (%.0f%%) |
-                | Rata-rata waktu per pertanyaan | %d ms |
+                | Answers containing the keyword | %d/%d (%.0f%%) |
+                | Average time per question | %d ms |
 
                 %s
                 """.formatted(correct, cases.size(), 100.0 * correct / cases.size(), totalMs / cases.size(),
-                wrong.isEmpty() ? "" : "Jawaban yang tidak memuat kata kunci:\n\n" + String.join("\n", wrong));
+                wrong.isEmpty() ? "" : "Answers without the keyword:\n\n" + String.join("\n", wrong));
     }
 
     private String report(int n, int chunks, Map<RetrievalMode, RetrievalMetrics> metrics,
                           List<String> misses, String answerSection) {
         StringBuilder sb = new StringBuilder("""
-                # Hasil evaluasi RAG
+                # RAG evaluation results
 
-                Model chat: `%s`, embedding: `%s`, top-k: %d, %d pertanyaan, %d chunk.
+                Chat model: `%s`, embedding: `%s`, top-k: %d, %d questions, %d chunks.
 
                 ## Retrieval
 
@@ -163,10 +163,10 @@ public class EvalRunner implements ApplicationRunner {
         metrics.forEach((mode, m) -> sb.append("| %s | %.0f%% | %.0f%% | %.3f |%n"
                 .formatted(mode, 100 * m.hitAt1(), 100 * m.hitAtK(), m.mrr())));
         if (!misses.isEmpty()) {
-            sb.append("\nPertanyaan yang tidak menempatkan halaman benar di peringkat 1 (HYBRID):\n\n")
+            sb.append("\nQuestions where the correct page was not ranked first (HYBRID):\n\n")
                     .append(String.join("\n", misses)).append('\n');
         }
-        sb.append("\n## Jawaban\n\n").append(answerSection).append('\n');
+        sb.append("\n## Answers\n\n").append(answerSection).append('\n');
         return sb.toString();
     }
 }

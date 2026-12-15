@@ -1,11 +1,11 @@
 # Architecture Decision Records
 
-Setiap keputusan arsitektur dicatat sebagai satu file pendek: konteks, keputusan, alternatif, konsekuensi.
-Keputusan yang diganti tidak dihapus; statusnya diubah menjadi "Digantikan oleh ADR-xxxx".
+Each architecture decision is recorded as one short file: context, decision, alternatives, consequences.
+Superseded decisions are not deleted; their status changes to "Superseded by ADR-xxxx".
 
-| No | Judul | Status |
+| No | Title | Status |
 | --- | --- | --- |
-| [0001](0001-microservices-bertahap.md) | Microservices bertahap dengan strangler pattern | Diterima |
-| [0002](0002-monorepo-maven-multi-module.md) | Monorepo dengan Maven multi-module | Diterima |
-| [0003](0003-satu-database-per-service.md) | Satu database per service | Diterima |
-| [0004](0004-hybrid-search-rrf.md) | Hybrid search dengan Reciprocal Rank Fusion | Diterima |
+| [0001](0001-incremental-microservices.md) | Incremental microservices with the strangler pattern | Accepted |
+| [0002](0002-monorepo-maven-multi-module.md) | Monorepo with Maven multi-module | Accepted |
+| [0003](0003-database-per-service.md) | One database per service | Accepted |
+| [0004](0004-hybrid-search-rrf.md) | Hybrid search with Reciprocal Rank Fusion | Accepted |

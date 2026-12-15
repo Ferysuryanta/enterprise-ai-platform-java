@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class RankFusionTest {
 
     @Test
-    void dokumenYangMunculDiKeduaDaftarNaikKeAtas() {
+    void documentsInBothListsRiseToTheTop() {
         List<RankFusion.Scored> fused = RankFusion.fuse(60,
                 List.of("a", "b", "c"),
                 List.of("c", "d"));
@@ -20,13 +20,13 @@ class RankFusionTest {
     }
 
     @Test
-    void satuDaftarMempertahankanUrutan() {
+    void singleListKeepsItsOrder() {
         assertThat(RankFusion.fuse(60, List.of("x", "y", "z")))
                 .extracting(RankFusion.Scored::id).containsExactly("x", "y", "z");
     }
 
     @Test
-    void daftarKosong() {
+    void emptyLists() {
         assertThat(RankFusion.fuse(60, List.of(), List.of())).isEmpty();
     }
 }

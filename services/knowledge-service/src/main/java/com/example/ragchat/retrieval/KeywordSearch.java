@@ -12,10 +12,10 @@ import com.example.ragchat.chat.ContextBuilder;
 import com.example.ragchat.document.IngestService;
 
 /**
- * Pencarian full-text PostgreSQL di tabel {@code vector_store} bawaan Spring AI.
+ * PostgreSQL full-text search over Spring AI's built-in {@code vector_store} table.
  *
- * <p>Memakai konfigurasi {@code 'simple'} (tanpa stemming) karena PostgreSQL tidak punya
- * kamus bahasa Indonesia bawaan. Indeks GIN dibuat oleh {@link FullTextIndexInitializer}.
+ * <p>Uses the {@code 'simple'} configuration (no stemming) because PostgreSQL ships no
+ * Indonesian dictionary. The GIN index is created by {@link FullTextIndexInitializer}.
  */
 @Repository
 public class KeywordSearch {

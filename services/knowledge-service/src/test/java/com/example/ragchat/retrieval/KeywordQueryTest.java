@@ -7,25 +7,25 @@ import org.junit.jupiter.api.Test;
 class KeywordQueryTest {
 
     @Test
-    void membuangStopwordDanMenggabungDenganOr() {
+    void dropsStopwordsAndJoinsWithOr() {
         assertThat(KeywordQuery.toTsQuery("Berapa jatah cuti tahunan saya?"))
                 .isEqualTo("jatah | cuti | tahunan");
     }
 
     @Test
-    void mempertahankanKodeDanAngka() {
+    void keepsCodesAndNumbers() {
         assertThat(KeywordQuery.toTsQuery("form FRM-FIN-07 dipakai untuk apa"))
                 .isEqualTo("form | frm | fin | 07 | dipakai");
     }
 
     @Test
-    void karakterKhususTsqueryTidakLolos() {
+    void stripsTsqueryOperators() {
         assertThat(KeywordQuery.toTsQuery("cuti' & !(lembur) | :* <->"))
                 .isEqualTo("cuti | lembur");
     }
 
     @Test
-    void kosongJikaHanyaStopword() {
+    void nullWhenOnlyStopwords() {
         assertThat(KeywordQuery.toTsQuery("apa ya?")).isNull();
         assertThat(KeywordQuery.toTsQuery(null)).isNull();
     }

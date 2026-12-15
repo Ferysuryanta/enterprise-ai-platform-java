@@ -1,17 +1,17 @@
-# Lingkungan development lokal untuk seluruh platform.
+# Local development environment for the whole platform.
 #
-# Dari root repo:
-#   docker compose -f infra/docker-compose/docker-compose.yml up -d                        # database saja
+# From the repo root:
+#   docker compose -f infra/docker-compose/docker-compose.yml up -d                        # database only
 #   docker compose -f infra/docker-compose/docker-compose.yml --profile app up --build     # + knowledge-service
 #
-# Ollama berjalan langsung di laptop (bukan di Docker) dan diakses lewat host.docker.internal.
-# Service baru (ai-gateway-service, ingest-worker, kafka, keycloak, ...) ditambahkan di file ini
-# dengan profile masing-masing, supaya cukup menjalankan yang sedang dikerjakan.
+# Ollama runs directly on the host (not in Docker) and is reached via host.docker.internal.
+# New services (ai-gateway-service, ingest-worker, kafka, keycloak, ...) are added to this file
+# with their own profiles, so you only run what you are working on.
 
 name: enterprise-ai-platform
 
 services:
-  # Database milik knowledge-service (satu database per service)
+  # Database owned by knowledge-service (one database per service)
   knowledge-db:
     image: pgvector/pgvector:pg16
     environment:
@@ -19,7 +19,7 @@ services:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: secret
     ports:
-      # Host 5436 -> container 5432 (5432 dipakai PostgreSQL lokal)
+      # Host 5436 -> container 5432 (5432 is taken by a local PostgreSQL)
       - "5436:5432"
     volumes:
       - knowledge-pgdata:/var/lib/postgresql/data
@@ -37,11 +37,11 @@ services:
       - "8080:8080"
     environment:
       DB_HOST: knowledge-db
-      # Di jaringan Docker, database tetap di port container 5432
+      # Inside the Docker network the database stays on container port 5432
       DB_PORT: 5432
       OLLAMA_BASE_URL: http://host.docker.internal:11434
     extra_hosts:
-      # Agar host.docker.internal juga berfungsi di Docker Engine Linux
+      # Makes host.docker.internal work on Docker Engine for Linux too
       - "host.docker.internal:host-gateway"
     depends_on:
       knowledge-db:

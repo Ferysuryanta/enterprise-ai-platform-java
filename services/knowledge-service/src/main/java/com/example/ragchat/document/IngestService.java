@@ -13,7 +13,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 
 /**
- * Pipeline ingest: PDF -> halaman -> chunk -> embedding -> pgvector.
+ * Ingest pipeline: PDF -> pages -> chunks -> embeddings -> pgvector.
  */
 @Service
 public class IngestService {
@@ -29,7 +29,7 @@ public class IngestService {
     }
 
     public int ingest(String fileName, byte[] pdfBytes) {
-        // Unggah ulang file yang sama = ganti versi lama
+        // Re-uploading the same file replaces the old version
         documentRepository.deleteBySource(fileName);
 
         Resource resource = new ByteArrayResource(pdfBytes) {
@@ -39,13 +39,13 @@ public class IngestService {
             }
         };
 
-        // 1. Baca PDF per halaman (metadata nomor halaman ikut terbawa)
+        // 1. Read the PDF page by page (page number metadata is kept)
         List<Document> pages = new PagePdfDocumentReader(resource).get();
 
-        // 2. Pecah jadi chunk berbasis token
+        // 2. Split into token-based chunks
         List<Document> chunks = new TokenTextSplitter().apply(pages);
 
-        // 3. Tambahkan nama file sebagai metadata sumber, buang chunk kosong
+        // 3. Add the file name as source metadata and drop empty chunks
         List<Document> withSource = chunks.stream()
                 .filter(c -> c.getText() != null && !c.getText().isBlank())
                 .map(c -> {
@@ -57,10 +57,10 @@ public class IngestService {
 
         if (withSource.isEmpty()) {
             throw new IllegalArgumentException(
-                    "Tidak ada teks yang bisa dibaca dari PDF ini (mungkin hasil scan tanpa OCR).");
+                    "No readable text found in this PDF (it may be a scan without OCR).");
         }
 
-        // 4. Embedding + simpan (dilakukan otomatis oleh VectorStore)
+        // 4. Embed and store (done automatically by the VectorStore)
         vectorStore.add(withSource);
         return withSource.size();
     }

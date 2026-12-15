@@ -1,9 +1,9 @@
 # libs
 
-Library teknis yang dipakai bersama oleh beberapa service, misalnya konfigurasi OpenTelemetry atau
-error handling standar.
+Technical libraries shared by several services, such as OpenTelemetry configuration or
+standard error handling.
 
-Aturan: **tidak ada entity, DTO, atau logika bisnis bersama** di sini (lihat [ADR-0003](../docs/adr/0003-satu-database-per-service.md)).
-Kontrak antar service ditulis sebagai OpenAPI di masing-masing service.
+Rule: **no shared entities, DTOs or business logic** here (see [ADR-0003](../docs/adr/0003-database-per-service.md)).
+Contracts between services are written as OpenAPI specs in each service.
 
-Belum ada library; folder ini disiapkan untuk `observability-starter`.
+There are no libraries yet; this folder is reserved for an `observability-starter`.

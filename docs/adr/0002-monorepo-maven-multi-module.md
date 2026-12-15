@@ -1,24 +1,24 @@
-# ADR-0002: Monorepo dengan Maven multi-module
+# ADR-0002: Monorepo with Maven multi-module
 
-**Status:** Diterima
+**Status:** Accepted
 
-## Konteks
+## Context
 
-Semua service ditulis dengan Java dan Spring, dan dikerjakan oleh satu orang.
+All services are written in Java with Spring and are developed by one person.
 
-## Keputusan
+## Decision
 
-Semua service berada di satu repo. `pom.xml` di root adalah parent yang mengatur versi Spring Boot,
-Spring AI, dan nantinya Spring Cloud; setiap service adalah modul di `services/<nama>`.
+All services live in one repository. The root `pom.xml` is the parent that manages the Spring Boot,
+Spring AI and, later, Spring Cloud versions; each service is a module under `services/<name>`.
 
-## Alternatif
+## Alternatives
 
-- **Satu repo per service:** isolasi penuh, tetapi versi library mudah berbeda-beda dan perubahan
-  lintas service butuh beberapa pull request.
+- **One repository per service:** full isolation, but library versions drift easily and cross-service
+  changes need several pull requests.
 
-## Konsekuensi
+## Consequences
 
-- Upgrade versi cukup di satu tempat.
-- Batas service tetap harus dijaga secara disiplin: tidak ada dependency antar modul service;
-  hanya `libs/` yang boleh dipakai bersama, dan isinya bersifat teknis (bukan entity/DTO).
-- Dockerfile setiap service memakai root repo sebagai build context.
+- Version upgrades happen in one place.
+- Service boundaries still need discipline: service modules never depend on each other;
+  only `libs/` may be shared, and it holds technical code only (no entities or DTOs).
+- Each service's Dockerfile uses the repo root as its build context.

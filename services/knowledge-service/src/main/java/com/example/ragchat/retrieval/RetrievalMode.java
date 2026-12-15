@@ -1,6 +1,6 @@
 package com.example.ragchat.retrieval;
 
-/** Cara mengambil chunk: vektor saja, full-text saja, atau gabungan keduanya (RRF). */
+/** How chunks are retrieved: vector only, full-text only, or both fused with RRF. */
 public enum RetrievalMode {
     VECTOR, KEYWORD, HYBRID
 }

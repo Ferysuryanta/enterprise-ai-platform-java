@@ -8,8 +8,8 @@ import org.springframework.ai.document.Document;
 import com.example.ragchat.document.IngestService;
 
 /**
- * Menyusun potongan dokumen hasil retrieval menjadi teks konteks untuk LLM,
- * dan daftar sumber untuk ditampilkan ke pengguna.
+ * Turns retrieved document chunks into context text for the LLM,
+ * and into a list of sources to show to the user.
  */
 public final class ContextBuilder {
 
@@ -20,8 +20,8 @@ public final class ContextBuilder {
 
     public static String build(List<Document> docs) {
         return docs.stream()
-                .map(d -> "[Sumber: %s, halaman %s]%n%s".formatted(
-                        d.getMetadata().getOrDefault(IngestService.SOURCE_KEY, "tidak diketahui"),
+                .map(d -> "[Source: %s, page %s]%n%s".formatted(
+                        d.getMetadata().getOrDefault(IngestService.SOURCE_KEY, "unknown"),
                         d.getMetadata().getOrDefault(PAGE_KEY, "-"),
                         d.getText()))
                 .collect(Collectors.joining("\n\n---\n\n"));
@@ -30,7 +30,7 @@ public final class ContextBuilder {
     public static List<Source> sources(List<Document> docs) {
         return docs.stream()
                 .map(d -> new Source(
-                        String.valueOf(d.getMetadata().getOrDefault(IngestService.SOURCE_KEY, "tidak diketahui")),
+                        String.valueOf(d.getMetadata().getOrDefault(IngestService.SOURCE_KEY, "unknown")),
                         String.valueOf(d.getMetadata().getOrDefault(PAGE_KEY, "-"))))
                 .distinct()
                 .toList();

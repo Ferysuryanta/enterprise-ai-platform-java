@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RAG Chat</title>
+<title>knowledge-service</title>
 <style>
   body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #1f2937; }
   h1 { font-size: 1.4rem; }
@@ -21,24 +21,24 @@
 </style>
 </head>
 <body>
-<h1>Chatbot Dokumen Internal</h1>
+<h1>Internal Document Chatbot</h1>
 
 <section>
-  <strong>1. Unggah PDF</strong>
+  <strong>1. Upload a PDF</strong>
   <form id="uploadForm">
     <input type="file" id="file" accept="application/pdf">
-    <button type="submit">Unggah</button>
+    <button type="submit">Upload</button>
   </form>
   <div id="uploadStatus" class="sources"></div>
   <ul id="docList"></ul>
 </section>
 
 <section>
-  <strong>2. Tanya dokumen</strong>
+  <strong>2. Ask the documents</strong>
   <div id="messages"></div>
   <form id="chatForm">
-    <input type="text" id="question" placeholder="Contoh: Berapa hari jatah cuti tahunan?" autocomplete="off">
-    <button type="submit">Kirim</button>
+    <input type="text" id="question" placeholder="e.g. How many days of annual leave do I get?" autocomplete="off">
+    <button type="submit">Send</button>
   </form>
 </section>
 
@@ -52,7 +52,7 @@ function addMessage(text, cls, sources) {
   if (sources && sources.length) {
     const s = document.createElement('div');
     s.className = 'sources';
-    s.textContent = 'Sumber: ' + sources.map(x => `${x.fileName} (hal. ${x.page})`).join(', ');
+    s.textContent = 'Sources: ' + sources.map(x => `${x.fileName} (p. ${x.page})`).join(', ');
     div.appendChild(s);
   }
   $('messages').appendChild(div);
@@ -65,7 +65,7 @@ async function loadDocs() {
   $('docList').innerHTML = '';
   docs.forEach(d => {
     const li = document.createElement('li');
-    li.textContent = `${d.fileName} (${d.chunks} chunk)`;
+    li.textContent = `${d.fileName} (${d.chunks} chunks)`;
     $('docList').appendChild(li);
   });
 }
@@ -75,18 +75,18 @@ $('uploadForm').addEventListener('submit', async e => {
   const file = $('file').files[0];
   if (!file) return;
   const btn = e.submitter; btn.disabled = true;
-  $('uploadStatus').textContent = 'Memproses... (pertama kali bisa lama karena model diunduh)';
+  $('uploadStatus').textContent = 'Processing... (the first run can be slow while models load)';
   const body = new FormData();
   body.append('file', file);
   try {
     const res = await fetch('/documents', { method: 'POST', body });
     const data = await res.json();
     $('uploadStatus').textContent = res.ok
-      ? `Selesai: ${data.fileName}, ${data.chunks} chunk tersimpan.`
-      : `Gagal: ${data.detail || res.status}`;
+      ? `Done: ${data.fileName}, ${data.chunks} chunks stored.`
+      : `Failed: ${data.detail || res.status}`;
     loadDocs();
   } catch (err) {
-    $('uploadStatus').textContent = 'Gagal: ' + err.message;
+    $('uploadStatus').textContent = 'Failed: ' + err.message;
   } finally { btn.disabled = false; }
 });
 

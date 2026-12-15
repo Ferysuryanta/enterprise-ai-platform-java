@@ -18,12 +18,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ProblemDetail handleTooLarge(MaxUploadSizeExceededException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.PAYLOAD_TOO_LARGE,
-                "Ukuran file melebihi batas 20 MB.");
+                "The file exceeds the 20 MB limit.");
     }
 
     @ExceptionHandler(ResourceAccessException.class)
     public ProblemDetail handleModelUnavailable(ResourceAccessException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.GATEWAY_TIMEOUT,
-                "Model AI tidak merespons. Coba lagi sebentar lagi.");
+                "The AI model did not respond. Please try again shortly.");
     }
 }
