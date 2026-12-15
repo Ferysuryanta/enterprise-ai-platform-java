@@ -1,47 +1,99 @@
 # Enterprise AI Platform (Java)
 
-Platform AI untuk perusahaan yang dibangun bertahap dengan Java 21, Spring Boot 4.2, dan Spring AI 2.1:
-tanya jawab dokumen internal (RAG), asisten yang bisa menjalankan aksi (tool calling),
-dan MCP server untuk menghubungkan data perusahaan ke klien AI.
+An enterprise AI platform built as **microservices** with Java 21, Spring Boot 4.2 and Spring AI 2.1:
+question answering over internal documents (RAG), an assistant that can take actions (tool calling),
+and an MCP server that connects company data to AI clients.
 
-Fokusnya bukan sekadar demo chatbot, melainkan kualitas yang **terukur** (evaluasi otomatis),
-**aman** (otorisasi di kode, bukan di prompt), dan **siap produksi** (observability, CI/CD, IaC).
+The focus is not another chatbot demo but quality that is **measured** (automated evaluation),
+**secure** (authorisation enforced in code, not in prompts) and **production-ready** (observability, CI/CD, IaC).
 
-## Modul
+## Architecture
 
-| Modul | Deskripsi | Status |
+```mermaid
+flowchart LR
+    web[Web app] --> gw[api-gateway]
+    mcpc[External MCP clients] --> gw
+    gw -.-> kc[Keycloak]
+    gw --> asst[assistant-service]
+    gw --> know[knowledge-service]
+    gw --> mcp[mcp-server]
+    asst --> know
+    asst --> aigw[ai-gateway-service]
+    asst --> order[order-service]
+    mcp --> know
+    mcp --> order
+    know -- DocumentUploaded --> kafka[(Kafka)]
+    kafka --> ingest[ingest-worker]
+    ingest --> aigw
+    aigw --> llm[AI models: Ollama / cloud]
+```
+
+- **Synchronous (REST)** for question answering; **asynchronous (Kafka)** for document ingestion.
+- **Every AI model call** goes through `ai-gateway-service`: routing, fallback, caching, quotas, cost tracking.
+- **One database per service**, reached only through APIs or events.
+
+Details and the reasoning behind each decision: [`docs/architecture.md`](docs/architecture.md) and [`docs/adr/`](docs/adr/).
+
+## Services
+
+| Service | Responsibility | Status |
 | --- | --- | --- |
-| [`rag-chat-starter`](rag-chat-starter/) | Chatbot dokumen internal: hybrid search (pgvector + full-text PostgreSQL, RRF), sitasi file dan halaman, evaluasi Hit@k/MRR | Aktif dikembangkan |
-| `assistant` | Asisten dengan tool calling, konfirmasi sebelum aksi, session memory | Direncanakan |
-| `mcp-server` | MCP server stateless untuk klien AI eksternal | Direncanakan |
+| [`knowledge-service`](services/knowledge-service/) | Hybrid search (pgvector + PostgreSQL full-text, RRF), file and page citations, Hit@k/MRR evaluation | Active |
+| `ai-gateway-service` | Every LLM call: model routing, fallback, caching, quotas | Next |
+| `ingest-worker` | PDF extraction, chunking and embedding, asynchronously (Kafka) | Planned |
+| `api-gateway` | Single entry point: token validation (Keycloak), rate limiting | Planned |
+| `assistant-service` | Conversations, tool calling with confirmation, sessions | Planned |
+| `order-service` | Sample business system (orders, products, tickets) for tool calling | Planned |
+| `mcp-server` | Stateless MCP server for external AI clients | Planned |
 
-## Sorotan teknis
+## Repository layout
 
-- **Hybrid search:** pencarian vektor dan full-text digabung dengan Reciprocal Rank Fusion,
-  sehingga pertanyaan bersinonim dan kode persis (mis. `FRM-HR-01`) sama-sama ditemukan.
-- **Evaluasi terukur:** 31 pertanyaan uji dengan jawaban dan halaman sumber yang diharapkan;
-  membandingkan mode VECTOR, KEYWORD, dan HYBRID.
-- **Model lokal:** berjalan dengan Ollama tanpa API key berbayar; bisa diganti ke provider cloud.
+```
+enterprise-ai-platform-java/
+├── pom.xml                  Maven parent: Spring Boot / Spring AI versions for every service
+├── services/                one folder per service (Spring Boot)
+│   └── knowledge-service/
+├── libs/                    shared technical libraries (no shared entities or DTOs)
+├── infra/
+│   ├── docker-compose/      local development environment
+│   ├── k8s/                 Kubernetes manifests / Helm (later phase)
+│   └── terraform/           cloud infrastructure (later phase)
+└── docs/
+    ├── architecture.md
+    └── adr/                 Architecture Decision Records
+```
 
-## Roadmap
+## Quick start
 
-- [ ] **Fase 1 – Fondasi:** RAG + hybrid search + reranking, tool calling, MCP server, CI, observability, deploy
-- [ ] **Fase 2 – Agent dan platform:** agent multi-langkah, AI gateway (routing, fallback, cache), guardrails, LLM-as-a-judge
-- [ ] **Fase 3 – Enterprise:** multi-tenant, model self-hosted, multimodal, Kubernetes
-
-## Mulai cepat
-
-Lihat panduan lengkap di [`rag-chat-starter/README.md`](rag-chat-starter/README.md).
+Prerequisites: Docker, Java 21, Maven and [Ollama](https://ollama.com) on your machine.
 
 ```bash
-ollama pull nomic-embed-text && ollama pull llama3.2
-cd rag-chat-starter
-docker compose up -d
+ollama pull nomic-embed-text
+ollama pull llama3.2
+
+# knowledge-service database
+docker compose -f infra/docker-compose/docker-compose.yml up -d
+
+# build and test every service
+mvn verify
+
+# run knowledge-service
+cd services/knowledge-service
 mvn spring-boot:run
 ```
 
-Buka http://localhost:8080.
+Open http://localhost:8080. The full guide is in [`services/knowledge-service/README.md`](services/knowledge-service/README.md).
+
+## Roadmap
+
+1. [x] knowledge-service: RAG + hybrid search + evaluation
+2. [x] Multi-module monorepo layout for microservices
+3. [ ] Extract `ai-gateway-service`
+4. [ ] `ingest-worker` + Kafka
+5. [ ] `api-gateway` + Keycloak, then `assistant-service` + `order-service`
+6. [ ] `mcp-server`
+7. [ ] Kubernetes (Helm), OpenTelemetry, Grafana, Terraform
 
 ## Stack
 
-Java 21 · Spring Boot 4.2 · Spring AI 2.1 · PostgreSQL + pgvector · Ollama · Docker · Maven
+Java 21 · Spring Boot 4.2 · Spring AI 2.1 · PostgreSQL + pgvector · Kafka · Keycloak · Ollama · Docker · Maven

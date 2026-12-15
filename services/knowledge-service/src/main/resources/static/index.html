@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>knowledge-service</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #1f2937; }
+  h1 { font-size: 1.4rem; }
+  section { border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+  #messages { min-height: 200px; max-height: 420px; overflow-y: auto; margin-bottom: .75rem; }
+  .msg { padding: .6rem .8rem; border-radius: 8px; margin: .4rem 0; white-space: pre-wrap; }
+  .user { background: #eef2ff; margin-left: 20%; }
+  .bot { background: #f3f4f6; margin-right: 20%; }
+  .sources { font-size: .8rem; color: #6b7280; margin-top: .3rem; }
+  form { display: flex; gap: .5rem; }
+  input[type=text] { flex: 1; padding: .55rem; border: 1px solid #d1d5db; border-radius: 6px; }
+  button { padding: .55rem 1rem; border: 0; border-radius: 6px; background: #4f46e5; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; }
+  ul { padding-left: 1.2rem; margin: .5rem 0 0; }
+</style>
+</head>
+<body>
+<h1>Internal Document Chatbot</h1>
+
+<section>
+  <strong>1. Upload a PDF</strong>
+  <form id="uploadForm">
+    <input type="file" id="file" accept="application/pdf">
+    <button type="submit">Upload</button>
+  </form>
+  <div id="uploadStatus" class="sources"></div>
+  <ul id="docList"></ul>
+</section>
+
+<section>
+  <strong>2. Ask the documents</strong>
+  <div id="messages"></div>
+  <form id="chatForm">
+    <input type="text" id="question" placeholder="e.g. How many days of annual leave do I get?" autocomplete="off">
+    <button type="submit">Send</button>
+  </form>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function addMessage(text, cls, sources) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + cls;
+  div.textContent = text;
+  if (sources && sources.length) {
+    const s = document.createElement('div');
+    s.className = 'sources';
+    s.textContent = 'Sources: ' + sources.map(x => `${x.fileName} (p. ${x.page})`).join(', ');
+    div.appendChild(s);
+  }
+  $('messages').appendChild(div);
+  $('messages').scrollTop = $('messages').scrollHeight;
+}
+
+async function loadDocs() {
+  const res = await fetch('/documents');
+  const docs = await res.json();
+  $('docList').innerHTML = '';
+  docs.forEach(d => {
+    const li = document.createElement('li');
+    li.textContent = `${d.fileName} (${d.chunks} chunks)`;
+    $('docList').appendChild(li);
+  });
+}
+
+$('uploadForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const file = $('file').files[0];
+  if (!file) return;
+  const btn = e.submitter; btn.disabled = true;
+  $('uploadStatus').textContent = 'Processing... (the first run can be slow while models load)';
+  const body = new FormData();
+  body.append('file', file);
+  try {
+    const res = await fetch('/documents', { method: 'POST', body });
+    const data = await res.json();
+    $('uploadStatus').textContent = res.ok
+      ? `Done: ${data.fileName}, ${data.chunks} chunks stored.`
+      : `Failed: ${data.detail || res.status}`;
+    loadDocs();
+  } catch (err) {
+    $('uploadStatus').textContent = 'Failed: ' + err.message;
+  } finally { btn.disabled = false; }
+});
+
+$('chatForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const question = $('question').value.trim();
+  if (!question) return;
+  addMessage(question, 'user');
+  $('question').value = '';
+  const btn = e.submitter; btn.disabled = true;
+  try {
+    const res = await fetch('/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question })
+    });
+    const data = await res.json();
+    if (res.ok) addMessage(data.answer, 'bot', data.sources);
+    else addMessage('Error: ' + (data.detail || res.status), 'bot');
+  } catch (err) {
+    addMessage('Error: ' + err.message, 'bot');
+  } finally { btn.disabled = false; }
+});
+
+loadDocs();
+</script>
+</body>
+</html>

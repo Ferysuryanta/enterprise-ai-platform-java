@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: knowledge-service
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5436}/ragdb
+    username: ${DB_USER:app}
+    password: ${DB_PASSWORD:secret}
+
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+
+  http:
+    clients:
+      connect-timeout: 5s
+      read-timeout: 180s
+
+  ai:
+    model:
+      # The app does not use a decision model; without this, Spring AI 2.1 tries
+      # to download d1-omni:600m at startup and fails
+      decision: none
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      init:
+        # Download missing models on first start (takes a few minutes)
+        pull-model-strategy: when_missing
+      # Spring AI 2.x: model properties are flat (no .options segment)
+      chat:
+        model: ${CHAT_MODEL:llama3.2}
+        temperature: 0.2
+        keep-alive: 30m
+      embedding:
+        model: ${EMBEDDING_MODEL:nomic-embed-text}
+
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        # Must match the embedding model's dimensions (nomic-embed-text = 768)
+        dimensions: 768
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+
+app:
+  rag:
+    # VECTOR | KEYWORD | HYBRID (vector + PostgreSQL full-text, fused with RRF)
+    retrieval-mode: HYBRID
+    top-k: 5
+    # Number of candidates from each method before fusion
+    candidates: 20
+    similarity-threshold: 0.5
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

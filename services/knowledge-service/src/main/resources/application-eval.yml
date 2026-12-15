@@ -1,0 +1,12 @@
+# Evaluation profile: no web server and no warm-up; runs EvalRunner directly.
+# Run it against an empty database so that other documents do not affect the ranking.
+spring:
+  main:
+    web-application-type: none
+
+app:
+  rag:
+    warmup: false
+  eval:
+    dir: eval
+    generate: false

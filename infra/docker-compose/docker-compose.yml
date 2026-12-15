@@ -1,0 +1,51 @@
+# Local development environment for the whole platform.
+#
+# From the repo root:
+#   docker compose -f infra/docker-compose/docker-compose.yml up -d                        # database only
+#   docker compose -f infra/docker-compose/docker-compose.yml --profile app up --build     # + knowledge-service
+#
+# Ollama runs directly on the host (not in Docker) and is reached via host.docker.internal.
+# New services (ai-gateway-service, ingest-worker, kafka, keycloak, ...) are added to this file
+# with their own profiles, so you only run what you are working on.
+
+name: enterprise-ai-platform
+
+services:
+  # Database owned by knowledge-service (one database per service)
+  knowledge-db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: ragdb
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: secret
+    ports:
+      # Host 5436 -> container 5432 (5432 is taken by a local PostgreSQL)
+      - "5436:5432"
+    volumes:
+      - knowledge-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d ragdb"]
+      interval: 5s
+      retries: 10
+
+  knowledge-service:
+    profiles: ["app"]
+    build:
+      context: ../..
+      dockerfile: services/knowledge-service/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      DB_HOST: knowledge-db
+      # Inside the Docker network the database stays on container port 5432
+      DB_PORT: 5432
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+    extra_hosts:
+      # Makes host.docker.internal work on Docker Engine for Linux too
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      knowledge-db:
+        condition: service_healthy
+
+volumes:
+  knowledge-pgdata:
