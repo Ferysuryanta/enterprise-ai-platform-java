@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        Parent POM untuk semua service di monorepo.
+        Versi Spring Boot, Spring AI (dan nanti Spring Cloud) hanya diatur di sini,
+        sehingga semua service selalu memakai versi yang sama.
+    -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.0</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.example</groupId>
+    <artifactId>enterprise-ai-platform</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>enterprise-ai-platform</name>
+    <description>Platform AI berbasis microservices (Spring Boot 4.2 + Spring AI 2.1)</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <!-- Spring AI 2.1 berpasangan dengan Spring Boot 4.2 -->
+        <spring-ai.version>2.1.0</spring-ai.version>
+        <!--
+            Saat menambah api-gateway atau Resilience4j, tambahkan spring-cloud.version
+            sesuai tabel kompatibilitas Spring Cloud untuk Spring Boot 4.2, lalu impor
+            spring-cloud-dependencies di dependencyManagement di bawah.
+        -->
+    </properties>
+
+    <modules>
+        <module>services/knowledge-service</module>
+        <!-- Berikutnya: services/ai-gateway-service, services/ingest-worker, ... -->
+    </modules>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

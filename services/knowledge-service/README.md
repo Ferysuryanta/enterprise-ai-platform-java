@@ -1,4 +1,6 @@
-# RAG Chat: Chatbot Dokumen Internal
+# knowledge-service: Chatbot Dokumen Internal (RAG)
+
+Bagian dari [Enterprise AI Platform](../../README.md). Service ini memiliki database PostgreSQL + pgvector sendiri.
 
 Unggah PDF (SOP, kebijakan HR, manual), lalu tanya dalam bahasa sehari-hari. Jawaban disusun hanya dari isi dokumen dan menyebutkan file serta halaman sumbernya.
 
@@ -76,8 +78,10 @@ ollama pull llama3.2           # chat, ~2 GB
 
 ### Pilihan A: aplikasi di Docker
 
+Dari **root repo**:
+
 ```bash
-docker compose --profile app up --build
+docker compose -f infra/docker-compose/docker-compose.yml --profile app up --build
 ```
 
 Container aplikasi terhubung ke Ollama di laptop lewat `host.docker.internal:11434`.
@@ -85,11 +89,11 @@ Buka http://localhost:8080.
 
 ### Pilihan B: development di IDE (disarankan untuk belajar)
 
-1. Jalankan database saja:
+1. Jalankan database saja, dari **root repo**:
    ```bash
-   docker compose up -d
+   docker compose -f infra/docker-compose/docker-compose.yml up -d
    ```
-2. Jalankan aplikasi dari IntelliJ (class `RagChatApplication`), atau:
+2. Jalankan aplikasi dari IntelliJ (class `RagChatApplication`), atau dari folder `services/knowledge-service`:
    ```bash
    mvn spring-boot:run
    ```
@@ -131,7 +135,7 @@ curl -X DELETE http://localhost:8080/documents/sop-hr.pdf
 1. Di `pom.xml`, ganti `spring-ai-starter-model-ollama` dengan starter provider yang dipilih (lihat daftar di dokumentasi Spring AI).
 2. Ganti blok `spring.ai.ollama` di `application.yml` dengan konfigurasi provider tersebut, dan isi API key lewat environment variable, **jangan di-commit**.
 3. Catatan: beberapa provider chat tidak menyediakan model embedding. Kamu bisa tetap memakai Ollama untuk embedding, lalu memilih model chat lewat properti `spring.ai.model.chat` dan `spring.ai.model.embedding`.
-4. Jika model embedding berganti, hapus volume database (`docker compose down -v`) karena dimensi vektornya berbeda.
+4. Jika model embedding berganti, hapus volume database (`docker compose -f infra/docker-compose/docker-compose.yml down -v` dari root repo) karena dimensi vektornya berbeda.
 
 ## Evaluasi
 

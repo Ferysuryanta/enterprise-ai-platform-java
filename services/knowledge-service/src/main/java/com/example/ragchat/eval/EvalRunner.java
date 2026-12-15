@@ -28,7 +28,7 @@ import com.example.ragchat.retrieval.HybridRetriever;
 import com.example.ragchat.retrieval.RetrievalMode;
 
 /**
- * Evaluasi RAG. Jalankan dari folder rag-chat-starter:
+ * Evaluasi RAG. Jalankan dari folder services/knowledge-service:
  *
  * <pre>
  * mvn spring-boot:run -Dspring-boot.run.profiles=eval
