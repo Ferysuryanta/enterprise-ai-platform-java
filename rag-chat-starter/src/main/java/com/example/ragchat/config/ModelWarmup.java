@@ -23,7 +23,7 @@ public class ModelWarmup implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        long start = System.currentTimeMillis();
+        long start = System.nanoTime();
         try {
             embeddingModel.embed("warmup");
             chatModel.call("Balas satu kata: ok");

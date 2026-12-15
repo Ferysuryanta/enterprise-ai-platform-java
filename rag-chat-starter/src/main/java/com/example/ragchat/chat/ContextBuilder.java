@@ -13,7 +13,7 @@ import com.example.ragchat.document.IngestService;
  */
 public final class ContextBuilder {
 
-    static final String PAGE_KEY = "page_number";
+    public static final String PAGE_KEY = "page_number";
 
     private ContextBuilder() {
     }

@@ -8,3 +8,4 @@ target/
 *.iml
 .env
 *.log
+!rag-chat-starter/eval/docs/*.pdf

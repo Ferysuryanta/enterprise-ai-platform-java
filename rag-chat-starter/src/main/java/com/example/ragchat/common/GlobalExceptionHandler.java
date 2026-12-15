@@ -24,6 +24,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResourceAccessException.class)
     public ProblemDetail handleModelUnavailable(ResourceAccessException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.GATEWAY_TIMEOUT,
-                "Model AI tidak merespons. COba lagi sebentar lagi.");
+                "Model AI tidak merespons. Coba lagi sebentar lagi.");
     }
 }
