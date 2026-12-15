@@ -33,10 +33,13 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
-        <!-- AI models: Ollama (local, free). Swap this starter for another provider. -->
+        <!--
+            AI models: every call goes through ai-gateway-service, which speaks the OpenAI API.
+            The provider (Ollama, Claude, ...) is chosen in the gateway, not here.
+        -->
         <dependency>
             <groupId>org.springframework.ai</groupId>
-            <artifactId>spring-ai-starter-model-ollama</artifactId>
+            <artifactId>spring-ai-starter-model-openai</artifactId>
         </dependency>
 
         <!-- Vector store: PostgreSQL + pgvector -->

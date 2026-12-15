@@ -39,7 +39,7 @@ Details and the reasoning behind each decision: [`docs/architecture.md`](docs/ar
 | Service | Responsibility | Status |
 | --- | --- | --- |
 | [`knowledge-service`](services/knowledge-service/) | Hybrid search (pgvector + PostgreSQL full-text, RRF), file and page citations, Hit@k/MRR evaluation | Active |
-| `ai-gateway-service` | Every LLM call: model routing, fallback, caching, quotas | Next |
+| [`ai-gateway-service`](services/ai-gateway-service/) | Every LLM call through an OpenAI-compatible API: model routing, fallback, metrics | Active |
 | `ingest-worker` | PDF extraction, chunking and embedding, asynchronously (Kafka) | Planned |
 | `api-gateway` | Single entry point: token validation (Keycloak), rate limiting | Planned |
 | `assistant-service` | Conversations, tool calling with confirmation, sessions | Planned |
@@ -52,7 +52,8 @@ Details and the reasoning behind each decision: [`docs/architecture.md`](docs/ar
 enterprise-ai-platform-java/
 ├── pom.xml                  Maven parent: Spring Boot / Spring AI versions for every service
 ├── services/                one folder per service (Spring Boot)
-│   └── knowledge-service/
+│   ├── knowledge-service/
+│   └── ai-gateway-service/
 ├── libs/                    shared technical libraries (no shared entities or DTOs)
 ├── infra/
 │   ├── docker-compose/      local development environment
@@ -77,9 +78,9 @@ docker compose -f infra/docker-compose/docker-compose.yml up -d
 # build and test every service
 mvn verify
 
-# run knowledge-service
-cd services/knowledge-service
-mvn spring-boot:run
+# run the gateway (port 8081), then knowledge-service (port 8080) in a second terminal
+(cd services/ai-gateway-service && mvn spring-boot:run)
+(cd services/knowledge-service && mvn spring-boot:run)
 ```
 
 Open http://localhost:8080. The full guide is in [`services/knowledge-service/README.md`](services/knowledge-service/README.md).
@@ -88,7 +89,7 @@ Open http://localhost:8080. The full guide is in [`services/knowledge-service/RE
 
 1. [x] knowledge-service: RAG + hybrid search + evaluation
 2. [x] Multi-module monorepo layout for microservices
-3. [ ] Extract `ai-gateway-service`
+3. [x] Extract `ai-gateway-service` (caching and quotas still to come)
 4. [ ] `ingest-worker` + Kafka
 5. [ ] `api-gateway` + Keycloak, then `assistant-service` + `order-service`
 6. [ ] `mcp-server`

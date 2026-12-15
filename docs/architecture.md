@@ -56,7 +56,7 @@ to the AI model call. Token usage, cost and p95 latency are shown in Grafana.
 
 1. Clean up module boundaries in the existing app (verified with Spring Modulith).
 2. Maven multi-module: `rag-chat-starter` → `services/knowledge-service`. **(done)**
-3. Extract `ai-gateway-service`.
+3. Extract `ai-gateway-service`. **(done, see ADR-0005)**
 4. `ingest-worker` + Kafka.
 5. `api-gateway` + Keycloak, then `assistant-service` + `order-service`.
 6. `mcp-server`.

@@ -36,7 +36,8 @@
 
     <modules>
         <module>services/knowledge-service</module>
-        <!-- Next: services/ai-gateway-service, services/ingest-worker, ... -->
+        <module>services/ai-gateway-service</module>
+        <!-- Next: services/ingest-worker, ... -->
     </modules>
 
     <dependencyManagement>

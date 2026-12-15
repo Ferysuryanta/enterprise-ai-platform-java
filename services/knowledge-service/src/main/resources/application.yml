@@ -22,18 +22,17 @@ spring:
       # The app does not use a decision model; without this, Spring AI 2.1 tries
       # to download d1-omni:600m at startup and fails
       decision: none
-    ollama:
-      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
-      init:
-        # Download missing models on first start (takes a few minutes)
-        pull-model-strategy: when_missing
-      # Spring AI 2.x: model properties are flat (no .options segment)
+    # Every model call goes through ai-gateway-service (OpenAI-compatible API, see ADR-0005)
+    openai:
+      base-url: ${AI_GATEWAY_URL:http://localhost:8081/v1}
+      api-key: ${AI_GATEWAY_API_KEY:local-dev-key}
       chat:
         model: ${CHAT_MODEL:llama3.2}
         temperature: 0.2
-        keep-alive: 30m
       embedding:
+        # Must stay the same model, or stored vectors no longer match new queries
         model: ${EMBEDDING_MODEL:nomic-embed-text}
+        encoding-format: float
 
     vectorstore:
       pgvector:

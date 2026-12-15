@@ -2,10 +2,10 @@
 #
 # From the repo root:
 #   docker compose -f infra/docker-compose/docker-compose.yml up -d                        # database only
-#   docker compose -f infra/docker-compose/docker-compose.yml --profile app up --build     # + knowledge-service
+#   docker compose -f infra/docker-compose/docker-compose.yml --profile app up --build     # + ai-gateway-service, knowledge-service
 #
 # Ollama runs directly on the host (not in Docker) and is reached via host.docker.internal.
-# New services (ai-gateway-service, ingest-worker, kafka, keycloak, ...) are added to this file
+# New services (ingest-worker, kafka, keycloak, ...) are added to this file
 # with their own profiles, so you only run what you are working on.
 
 name: enterprise-ai-platform
@@ -28,6 +28,21 @@ services:
       interval: 5s
       retries: 10
 
+  # Single entry point for every AI model call (OpenAI-compatible API)
+  ai-gateway-service:
+    profiles: ["app"]
+    build:
+      context: ../..
+      dockerfile: services/ai-gateway-service/Dockerfile
+    ports:
+      - "8081:8081"
+    environment:
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      AI_GATEWAY_API_KEY: local-dev-key
+    extra_hosts:
+      # Makes host.docker.internal work on Docker Engine for Linux too
+      - "host.docker.internal:host-gateway"
+
   knowledge-service:
     profiles: ["app"]
     build:
@@ -39,13 +54,13 @@ services:
       DB_HOST: knowledge-db
       # Inside the Docker network the database stays on container port 5432
       DB_PORT: 5432
-      OLLAMA_BASE_URL: http://host.docker.internal:11434
-    extra_hosts:
-      # Makes host.docker.internal work on Docker Engine for Linux too
-      - "host.docker.internal:host-gateway"
+      AI_GATEWAY_URL: http://ai-gateway-service:8081/v1
+      AI_GATEWAY_API_KEY: local-dev-key
     depends_on:
       knowledge-db:
         condition: service_healthy
+      ai-gateway-service:
+        condition: service_started
 
 volumes:
   knowledge-pgdata:

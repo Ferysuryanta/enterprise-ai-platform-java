@@ -4,7 +4,8 @@ Part of the [Enterprise AI Platform](../../README.md). This service owns its own
 
 Upload PDFs (SOPs, HR policies, manuals), then ask questions in everyday language. Answers are built only from the documents and cite the source file and page.
 
-**Stack:** Java 21, Spring Boot 4.2, Spring AI 2.1, PostgreSQL + pgvector, Ollama (free local models), Maven, Docker Compose.
+**Stack:** Java 21, Spring Boot 4.2, Spring AI 2.1, PostgreSQL + pgvector, Maven, Docker Compose.
+All model calls go through [`ai-gateway-service`](../ai-gateway-service/) over its OpenAI-compatible API, so this service has no provider-specific code.
 
 ## RAG flow
 
@@ -78,7 +79,7 @@ ollama pull llama3.2           # chat, ~2 GB
 > **Database port:** the PostgreSQL container is mapped to port **5436** on the host so it does not clash
 > with a local PostgreSQL on 5432. Inside the Docker network the service still connects to port 5432.
 
-### Option A: run the service in Docker
+### Option A: run the services in Docker
 
 From the **repo root**:
 
@@ -86,8 +87,8 @@ From the **repo root**:
 docker compose -f infra/docker-compose/docker-compose.yml --profile app up --build
 ```
 
-The container reaches Ollama on the host through `host.docker.internal:11434`.
-Open http://localhost:8080.
+This starts the database, `ai-gateway-service` and `knowledge-service`. The gateway reaches Ollama on the host
+through `host.docker.internal:11434`. Open http://localhost:8080.
 
 ### Option B: develop in the IDE (recommended while learning)
 
@@ -95,11 +96,15 @@ Open http://localhost:8080.
    ```bash
    docker compose -f infra/docker-compose/docker-compose.yml up -d
    ```
-2. Run the app from IntelliJ (`RagChatApplication`), or from the `services/knowledge-service` folder:
+2. Start the gateway (`AiGatewayApplication` in IntelliJ, or from `services/ai-gateway-service`):
    ```bash
    mvn spring-boot:run
    ```
-3. Open http://localhost:8080.
+3. Run this service from IntelliJ (`RagChatApplication`), or from the `services/knowledge-service` folder:
+   ```bash
+   mvn spring-boot:run
+   ```
+4. Open http://localhost:8080.
 
 At startup, `ModelWarmup` calls the embedding and chat models once so the first question
 is not slow. Turn it off with `app.rag.warmup=false`.
@@ -126,8 +131,10 @@ curl -X DELETE http://localhost:8080/documents/sop-hr.pdf
 
 | Property | Default | Notes |
 | --- | --- | --- |
-| `CHAT_MODEL` (env) | `llama3.2` | Ollama chat model. Try `qwen2.5` for better Indonesian. |
-| `EMBEDDING_MODEL` (env) | `nomic-embed-text` | If you change it, update `dimensions`. |
+| `AI_GATEWAY_URL` (env) | `http://localhost:8081/v1` | Base URL of ai-gateway-service. |
+| `AI_GATEWAY_API_KEY` (env) | `local-dev-key` | Bearer key the gateway expects. |
+| `CHAT_MODEL` (env) | `llama3.2` | Model name sent to the gateway, which maps it to upstream models. |
+| `EMBEDDING_MODEL` (env) | `nomic-embed-text` | Must match the gateway's embedding model. If you change it, update `dimensions`. |
 | `spring.ai.vectorstore.pgvector.dimensions` | `768` | Must match the embedding model's dimensions. |
 | `app.rag.retrieval-mode` | `HYBRID` | `VECTOR`, `KEYWORD` or `HYBRID`. |
 | `app.rag.top-k` | `5` | Chunks retrieved per question. |
@@ -136,10 +143,8 @@ curl -X DELETE http://localhost:8080/documents/sop-hr.pdf
 
 ## Switching to a paid provider (Claude/OpenAI/Gemini)
 
-1. In `pom.xml`, replace `spring-ai-starter-model-ollama` with the chosen provider's starter (see the Spring AI documentation).
-2. Replace the `spring.ai.ollama` block in `application.yml` with that provider's configuration, and pass the API key through an environment variable. **Never commit it.**
-3. Some chat providers offer no embedding model. You can keep Ollama for embeddings and choose the chat model with the `spring.ai.model.chat` and `spring.ai.model.embedding` properties.
-4. If the embedding model changes, delete the database volume (`docker compose -f infra/docker-compose/docker-compose.yml down -v` from the repo root), because the vector dimensions differ.
+Providers are configured in [`ai-gateway-service`](../ai-gateway-service/), not here: add the provider and a route there,
+and this service keeps working unchanged. If the embedding model changes, delete the database volume (`docker compose -f infra/docker-compose/docker-compose.yml down -v` from the repo root), because the vector dimensions differ.
 
 ## Evaluation
 

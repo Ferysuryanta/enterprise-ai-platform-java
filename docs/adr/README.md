@@ -9,3 +9,4 @@ Superseded decisions are not deleted; their status changes to "Superseded by ADR
 | [0002](0002-monorepo-maven-multi-module.md) | Monorepo with Maven multi-module | Accepted |
 | [0003](0003-database-per-service.md) | One database per service | Accepted |
 | [0004](0004-hybrid-search-rrf.md) | Hybrid search with Reciprocal Rank Fusion | Accepted |
+| [0005](0005-ai-gateway-openai-compatible.md) | Extract ai-gateway-service with an OpenAI-compatible API | Accepted |

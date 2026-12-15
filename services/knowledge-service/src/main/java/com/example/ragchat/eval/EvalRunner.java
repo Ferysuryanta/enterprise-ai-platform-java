@@ -59,8 +59,8 @@ public class EvalRunner implements ApplicationRunner {
                       @Value("${app.eval.dir:eval}") String dir,
                       @Value("${app.rag.top-k:5}") int topK,
                       @Value("${app.eval.generate:false}") boolean generate,
-                      @Value("${spring.ai.ollama.chat.model:?}") String chatModelName,
-                      @Value("${spring.ai.ollama.embedding.model:?}") String embeddingModelName) {
+                      @Value("${spring.ai.openai.chat.model:?}") String chatModelName,
+                      @Value("${spring.ai.openai.embedding.model:?}") String embeddingModelName) {
         this.ingestService = ingestService;
         this.retriever = retriever;
         this.chatService = chatService;
