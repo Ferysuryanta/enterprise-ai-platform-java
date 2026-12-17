@@ -33,13 +33,13 @@ services:
     build:
       context: ../..
       dockerfile: services/ai-gateway-service/Dockerfile
-      ports:
-        - "8081:8081"
-      environment:
-        OLLAMA_BASE_URL: http://host.docker.internal:11434
-        AI_GATEWAY_API_KEY: local-dev-key
-      extra_hosts:
-        - "host.docker.internal:host-gateway"
+    ports:
+      - "8081:8081"
+    environment:
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      AI_GATEWAY_API_KEY: local-dev-key
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   knowledge-service:
     profiles: ["app"]
