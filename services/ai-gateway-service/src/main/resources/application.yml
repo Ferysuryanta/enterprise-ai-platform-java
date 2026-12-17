@@ -1,0 +1,39 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: ai-gateway-service
+  http:
+    clients:
+      connect-timeout: 5s
+      read-timeout: 180s
+  ai:
+    model:
+      decision: none
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      init:
+        pull-model-strategy: when_missing
+      chat:
+        model: ${CHAT_MODEL:llama3.2}
+        temperature: 0.2
+        keep-alive: 30m
+      embedding:
+        model: ${EMBEDDING_MODEL:nomic-embed-text}
+
+gateway:
+  api-key: ${AI_GATEWAY_API_KEY:local-dev-key}
+  chat:
+    default-model: llama3.2
+    routes:
+      "[llama3.2]":
+        - llama3.2
+  embedding:
+    model: ${EMBEDDING_MODEL:nomic-embed-text}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
