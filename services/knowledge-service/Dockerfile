@@ -10,6 +10,7 @@ WORKDIR /workspace
 # copied here too, because Maven reads the whole module list.
 COPY pom.xml .
 COPY services/knowledge-service/pom.xml services/knowledge-service/
+COPY services/ai-gateway-service/pom.xml services/ai-gateway-service/
 RUN mvn -q -pl services/knowledge-service -am dependency:go-offline
 
 COPY services/knowledge-service/src services/knowledge-service/src
